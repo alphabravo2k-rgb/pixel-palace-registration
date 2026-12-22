@@ -155,24 +155,16 @@ export const AuthNavBar = () => {
             </div>
           ) : (
             <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            title="Search players, teams & tournaments (Ctrl+K)"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:border-cyan-400/50 hover:text-white transition"
-          >
-            <Search className="h-4 w-4 text-cyan-400" />
-          </button>
               <Link
                 to="/login"
-                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:border-esports-accent/60 hover:text-esports-accent transition"
+                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:border-cyan-400/60 hover:text-cyan-300 transition"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Login
               </Link>
               <Link
                 to="/register"
-                className="flex items-center gap-1.5 rounded-xl bg-esports-accent px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-black shadow-[0_0_16px_rgba(0,240,255,0.28)] hover:brightness-110 transition"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Register

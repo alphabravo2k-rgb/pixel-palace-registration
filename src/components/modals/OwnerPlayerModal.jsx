@@ -17,6 +17,7 @@ const BAN_REASON_PRESETS = [
 export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
   const [form, setForm] = useState({
     username: '',
+    whatsapp_number: '',
     discord_handle: '',
     steam_id: '',
     faceit_url: '',
@@ -36,6 +37,7 @@ export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
         : '';
     setForm({
       username: player.username || '',
+      whatsapp_number: player.whatsapp_number || '',
       discord_handle: player.discord_handle || '',
       steam_id: player.steam_id || '',
       faceit_url: player.faceit_url || '',
@@ -100,6 +102,46 @@ export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
     savePatch({ timeout_until: until }, 'OWNER_TIMEOUT_PLAYER', `Timed out for ${hrs}h.`);
   };
 
+  const handleSendPasswordReset = async () => {
+    if (!player?.email) return toast.error('No email address on file.');
+    setSaving(true);
+    try {
+      const sb = getSupabase();
+      const { error } = await sb.auth.resetPasswordForEmail(player.email, {
+        redirectTo: `${window.location.origin}/login`,
+      });
+      if (error) throw error;
+      await sb.from('tournament_audit_logs').insert({
+        action: 'OWNER_SENT_PASSWORD_RESET',
+        details: { target_user_id: player.id, target_username: player.username },
+      });
+      toast.success(`Password reset link sent to ${player.email}`);
+    } catch {
+      toast.error('Could not send password reset email.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTrashToggle = () => {
+    if (player.deleted_at) {
+      savePatch(
+        { deleted_at: null, purge_after: null },
+        'OWNER_RESTORED_PLAYER',
+        `${player.username} restored from Trash.`
+      );
+      return;
+    }
+    if (!window.confirm(`Move ${player.username} to Trash for 50 days before permanent deletion?`)) return;
+    const now = new Date();
+    const purge = new Date(now.getTime() + 50 * 24 * 60 * 60 * 1000);
+    savePatch(
+      { deleted_at: now.toISOString(), purge_after: purge.toISOString(), is_banned: true },
+      'OWNER_TRASHED_PLAYER',
+      `${player.username} moved to Trash (50 days).`
+    );
+  };
+
   return createPortal(
     <div
       className="fixed inset-0 z-[220] bg-black/85 backdrop-blur-md p-4 flex items-center justify-center font-mono"
@@ -118,6 +160,9 @@ export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
                 Manage Player — {player.display_name || player.username}
               </h3>
               <p className="text-[10px] text-zinc-500">UUID: {player.id}</p>
+              {player.email && (
+                <p className="text-[10px] text-emerald-300">Email: {player.email}</p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -144,6 +189,23 @@ export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
               onChange={(e) => setForm({ ...form, username: e.target.value })}
               className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
             />
+          </div>
+
+          <div>
+            <label className="text-[10px] font-bold uppercase text-zinc-400">WhatsApp (Read-Only)</label>
+            <div className="mt-1 flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-zinc-300">
+              <span>{player.whatsapp_number || 'Not linked'}</span>
+              {player.email && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSendPasswordReset}
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[9px] font-bold uppercase text-emerald-300 hover:bg-emerald-500/25 transition"
+                >
+                  Send Password Reset
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
@@ -251,19 +313,29 @@ export const OwnerPlayerModal = ({ player, onClose, onUpdated }) => {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleBanToggle}
-            className={`rounded-xl border px-4 py-2 text-xs font-bold uppercase transition ${
-              player.is_banned
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                : 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-            }`}
-          >
-            {player.is_banned ? 'Unban Player' : 'Ban Player'}
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleBanToggle}
+              className={`rounded-xl border px-4 py-2 text-xs font-bold uppercase transition ${
+                player.is_banned
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                  : 'border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+              }`}
+            >
+              {player.is_banned ? 'Unban Player' : 'Ban Player'}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleTrashToggle}
+              className="rounded-xl border border-zinc-600 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase text-zinc-300 hover:border-rose-500/40 hover:text-rose-300 transition"
+            >
+              {player.deleted_at ? 'Restore' : 'Trash (50d)'}
+            </button>
+          </div>
           <button
             type="submit"
             disabled={saving}

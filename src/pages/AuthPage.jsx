@@ -266,7 +266,7 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
             <Link
               to="/login"
               className={`rounded-lg py-2 text-center text-xs font-bold uppercase tracking-wider transition ${
-                tab === 'login' ? 'bg-esports-accent text-black shadow' : 'text-gray-400 hover:text-white'
+                tab === 'login' ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-black shadow' : 'text-gray-400 hover:text-white'
               }`}
             >
               Login
@@ -274,7 +274,7 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
             <Link
               to="/register"
               className={`rounded-lg py-2 text-center text-xs font-bold uppercase tracking-wider transition ${
-                tab === 'register' ? 'bg-esports-accent text-black shadow' : 'text-gray-400 hover:text-white'
+                tab === 'register' ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-black shadow' : 'text-gray-400 hover:text-white'
               }`}
             >
               Register
@@ -459,7 +459,7 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
           <button
             type="submit"
             disabled={submitting || (tab === 'forgot' && resetCooldown > 0)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-esports-accent py-2.5 text-sm font-bold uppercase tracking-wider text-black hover:brightness-110 transition disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-2.5 text-sm font-black uppercase tracking-wider text-black hover:brightness-110 transition disabled:opacity-50"
           >
             {submitting
               ? 'Processing...'

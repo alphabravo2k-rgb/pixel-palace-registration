@@ -168,10 +168,9 @@ export const AdminOps = () => {
         .limit(50),
       sb
         .from('profiles')
-        .select('id, username, display_name, faceit_id, faceit_url, faceit_elo, faceit_ban_status, faceit_synced_at, steam_id, discord_id, discord_handle, discord_in_server, is_whitelisted, is_banned, ban_reason, timeout_until')
-        .not('faceit_id', 'is', null)
-        .order('faceit_synced_at', { ascending: true, nullsFirst: true })
-        .limit(25),
+        .select('id, username, display_name, email, whatsapp_number, faceit_id, faceit_url, faceit_elo, faceit_ban_status, faceit_synced_at, steam_id, discord_id, discord_handle, discord_in_server, is_whitelisted, is_banned, ban_reason, timeout_until, deleted_at, purge_after')
+        .order('created_at', { ascending: false })
+        .limit(100),
     ]);
 
     setPayouts(pData || []);
@@ -291,7 +290,7 @@ export const AdminOps = () => {
             Admin Ops · Payouts, Giveaways &amp; FACEIT Sync
           </h2>
           <p className="mt-1 text-xs text-gray-400">
-            Per-player FACEIT sync (rate-limit safe) — oldest synced players appear first.
+            Per-player FACEIT sync, moderation &amp; whitelist — <strong>{faceitPlayers.length}</strong> registered player(s) loaded.
           </p>
         </div>
         {faceitPlayers.length > 0 && (
@@ -322,6 +321,7 @@ export const AdminOps = () => {
                       </span>
                     </div>
                     <div className="text-[10px] text-gray-400 mt-0.5">
+                      {fp.email && <span className="text-emerald-300 mr-2">{fp.email}</span>}
                       {fp.faceit_ban_status || 'unknown'} ·{' '}
                       {fp.faceit_synced_at
                         ? `Synced ${new Date(fp.faceit_synced_at).toLocaleDateString()}`

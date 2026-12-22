@@ -643,7 +643,7 @@ export const Profile = () => {
             <button
               type="button"
               onClick={() => openAuthModal('login')}
-              className="mt-5 rounded-xl bg-esports-accent px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+              className="mt-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 transition"
             >
               Sign In / Register
             </button>
@@ -758,7 +758,7 @@ export const Profile = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider transition ${
                     activeTab === tab.id
-                      ? 'bg-esports-accent text-black shadow'
+                      ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-black shadow'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
@@ -1038,7 +1038,7 @@ export const Profile = () => {
             <button
               type="submit"
               disabled={saving}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-esports-accent py-3 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition disabled:opacity-50 shadow-lg"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-3 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 transition disabled:opacity-50 shadow-lg"
             >
               <Save className="h-4 w-4" />
               {saving ? 'Saving Changes...' : 'Save Profile'}
@@ -1176,7 +1176,7 @@ export const Profile = () => {
                     <button
                       type="button"
                       onClick={handleJoinByCode}
-                      className="shrink-0 rounded-xl bg-esports-accent px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+                      className="shrink-0 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 transition"
                     >
                       Join
                     </button>

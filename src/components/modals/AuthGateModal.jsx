@@ -137,7 +137,7 @@ export const AuthGateModal = () => {
               onClick={() => setAuthModalTab('login')}
               className={`rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition ${
                 authModalTab === 'login'
-                  ? 'bg-esports-accent text-black shadow'
+                  ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-black shadow'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -148,7 +148,7 @@ export const AuthGateModal = () => {
               onClick={() => setAuthModalTab('register')}
               className={`rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition ${
                 authModalTab === 'register'
-                  ? 'bg-esports-accent text-black shadow'
+                  ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black font-black shadow'
                   : 'text-gray-400 hover:text-white'
               }`}
             >
@@ -257,7 +257,7 @@ export const AuthGateModal = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-esports-accent py-2.5 text-sm font-bold uppercase tracking-wider text-black transition hover:brightness-110 disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-2.5 text-sm font-black uppercase tracking-wider text-black transition hover:brightness-110 disabled:opacity-50"
           >
             {submitting
               ? 'Processing...'

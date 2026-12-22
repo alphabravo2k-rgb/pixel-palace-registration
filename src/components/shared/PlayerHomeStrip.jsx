@@ -312,7 +312,7 @@ export const PlayerHomeStrip = () => {
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-esports-accent px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 transition"
             >
               Create Account
             </Link>

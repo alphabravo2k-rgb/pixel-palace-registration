@@ -75,7 +75,7 @@ export const AdminGuard = ({ children }) => {
         <button
           type="button"
           onClick={() => openAuthModal('login')}
-          className="mt-5 rounded-xl bg-esports-accent px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+          className="mt-5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black hover:brightness-110 transition"
         >
           Sign In
         </button>
