@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldAlert, Tv, Instagram, MessageCircle, Globe, Terminal, ChevronRight } from 'lucide-react';
+import { DiscordIcon } from '../ui/BrandIcons';
 import { Link } from 'react-router-dom';
 
 export function Footer() {
@@ -73,7 +74,7 @@ export function Footer() {
                 className="bg-zinc-900 hover:bg-neon-purple/20 border border-white/10 hover:border-neon-purple/50 text-white p-2.5 rounded-lg transition"
                 title="Discord Community"
               >
-                <MessageCircle className="w-4 h-4 text-neon-cyan" />
+                <DiscordIcon className="w-4 h-4 text-[#5865F2]" />
               </a>
               <a
                 href="https://www.twitch.tv/pXpLgg"

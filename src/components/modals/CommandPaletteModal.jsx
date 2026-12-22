@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Trophy, Tv, MessageSquare, ExternalLink, ShieldCheck, Sparkles, X, Zap } from 'lucide-react';
+import { DiscordIcon } from '../ui/BrandIcons';
 import { tournaments } from '../../config/tournaments';
 
 export default function CommandPaletteModal({ isOpen, onClose }) {
@@ -31,7 +32,7 @@ export default function CommandPaletteModal({ isOpen, onClose }) {
 
   const quickLinks = [
     { title: "Watch Live Stream on Twitch", icon: Tv, action: () => window.open("https://www.twitch.tv/pXpLgg", "_blank") },
-    { title: "Join Official Discord Server", icon: MessageSquare, action: () => window.open("https://discord.com/invite/pixelpalacee", "_blank") },
+    { title: "Join Official Discord Server", icon: DiscordIcon, action: () => window.open("https://discord.gg/pxpl", "_blank") },
     { title: "Akros Anti-Cheat Downloads", icon: ShieldCheck, action: () => window.open("https://akros.ac/", "_blank") },
   ];
 

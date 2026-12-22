@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Download, Copy, Check, X, Users, MessageCircle, Tv, Instagram, Shield, Layout, Radio, Trophy, Sparkles, Palette, Bookmark, Sliders, Zap, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { DiscordIcon } from '../ui/BrandIcons';
 
 const MAP_BACKGROUNDS = {
   cache: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1200',
@@ -814,7 +815,7 @@ export const MatchShareCardModal = ({ match, onClose }) => {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
           <div className="flex items-center gap-3 text-xs text-zinc-400 font-bold">
             <a href="https://discord.gg/pxpl" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-neon-cyan transition-colors">
-              <MessageCircle className="w-3.5 h-3.5 text-indigo-400" /> Discord
+              <DiscordIcon className="w-3.5 h-3.5 text-[#5865F2]" /> Discord
             </a>
             <span>•</span>
             <a href="https://www.twitch.tv/pXpLgg" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-neon-pink transition-colors">

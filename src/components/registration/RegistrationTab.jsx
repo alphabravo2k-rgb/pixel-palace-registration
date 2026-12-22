@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertOctagon, MessageCircle, Target, ShieldAlert, ShieldCheck, Download, Layers } from 'lucide-react';
+import { DiscordIcon } from '../ui/BrandIcons';
 import { TournamentInfo } from './TournamentInfo';
 import { TournamentForm } from '../forms/TournamentForm';
 import { TeamBasedRegistration } from './TeamBasedRegistration';
@@ -62,7 +63,7 @@ export const RegistrationTab = ({
             </h3>
             <ul className="space-y-4 font-body text-sm">
               <li className="flex gap-3 items-start bg-black/30 p-3 rounded border border-white/5">
-                <MessageCircle className="w-5 h-5 text-[#5865F2] flex-shrink-0 mt-0.5" />
+                <DiscordIcon className="w-5 h-5 text-[#5865F2] flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-white uppercase tracking-widest font-bold">Mandatory Discord</strong>
                   <p className="text-zinc-400 leading-tight mt-1">

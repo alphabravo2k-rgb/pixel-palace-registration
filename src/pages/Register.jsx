@@ -1,4 +1,5 @@
 import { ChevronLeft, Copy, Instagram, MessageCircle, Shield, ShieldCheck, Sparkles, Trophy, Tv, Users } from 'lucide-react';
+import { DiscordIcon } from '../components/ui/BrandIcons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 
@@ -574,7 +575,7 @@ export const Register = () => {
                 onClick={playClick}
                 className="glass-panel px-4 py-2 flex items-center gap-2 hover:bg-neon-purple/20 transition-all text-white font-bold"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-neon-cyan" />
+                <DiscordIcon className="w-3.5 h-3.5 text-[#5865F2]" />
                 <span>DISCORD</span>
               </a>
               <a
