@@ -22,6 +22,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext';
 import { getSupabase } from '../services/api/adapters/SupabaseRepository';
+import { DiscordIcon, FaceitIcon, SteamIcon, TwitchIcon } from '../components/ui/BrandIcons';
 
 export const Profile = () => {
   const { user, loading, openAuthModal } = useAuth();
@@ -884,7 +885,7 @@ export const Profile = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-300">
-                    <Gamepad2 className="h-3.5 w-3.5 text-esports-accent" />
+                    <SteamIcon className="h-3.5 w-3.5 text-cyan-300" />
                     Steam ID
                   </label>
                   <div className="flex gap-2">
@@ -909,7 +910,7 @@ export const Profile = () => {
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-300">
                     <Shield className="h-3.5 w-3.5 text-orange-400" />
-                    FACEIT ID / Nickname
+                    <span className="inline-flex items-center gap-1.5"><FaceitIcon className="h-3.5 w-3.5 text-[#FF5500]" />FACEIT ID / Nickname</span>
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -933,7 +934,7 @@ export const Profile = () => {
                 </div>
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-300">
-                    <MessageSquare className="h-3.5 w-3.5 text-[#5865F2]" />
+                    <DiscordIcon className="h-3.5 w-3.5 text-[#5865F2]" />
                     Discord Handle
                   </label>
                   <div className="flex gap-2">
@@ -957,7 +958,7 @@ export const Profile = () => {
                 </div>
                 <div>
                   <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-300">
-                    <Tv className="h-3.5 w-3.5 text-purple-400" />
+                    <TwitchIcon className="h-3.5 w-3.5 text-[#9146FF]" />
                     Twitch Handle
                   </label>
                   <input
