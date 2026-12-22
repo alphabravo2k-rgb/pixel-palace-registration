@@ -13,12 +13,12 @@ export function Footer() {
           <div className="space-y-3 md:col-span-1">
             <Link to="/" className="flex items-center gap-3 group">
               <img
-                src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png"
-                alt="Pixel Palace Official Logo"
-                className="w-12 h-12 object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-[0_0_12px_rgba(240,0,255,0.6)]"
+                src="/pixel-palace-2-logo.png"
+                alt="Pixel Palace 2.0 Logo"
+                className="w-12 h-12 object-contain group-hover:scale-105 transition-transform duration-300"
               />
               <div>
-                <h4 className="font-heading text-lg font-black text-white tracking-widest leading-none">PIXEL PALACE</h4>
+                <h4 className="font-heading text-lg font-black text-white tracking-widest leading-none">PIXEL PALACE <span className="text-esports-accent">2.0</span></h4>
                 <span className="text-[9px] text-zinc-500 uppercase tracking-widest font-bold block mt-1">CS2 PRO SERIES PORTAL</span>
               </div>
             </Link>
@@ -55,7 +55,7 @@ export function Footer() {
             <div className="space-y-1 text-xs">
               <div className="text-emerald-400 font-bold flex items-center gap-1.5">
                 <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
-                <span>AKROS ANTI-CHEAT V3.2 ACTIVE</span>
+                <span>FLUXAC ANTI-CHEAT ACTIVE</span>
               </div>
               <p className="text-[10px] text-zinc-500">128-Tick Dedicated Match Servers</p>
               <p className="text-[10px] text-zinc-500">CSTV 128-Tick Auto-Recording</p>
@@ -67,7 +67,7 @@ export function Footer() {
             <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest block">COMMUNITY & SUPPORT</span>
             <div className="flex items-center gap-2">
               <a
-                href="https://discord.com/invite/pixelpalacee"
+                href="https://discord.gg/pxpl"
                 target="_blank"
                 rel="noreferrer"
                 className="bg-zinc-900 hover:bg-neon-purple/20 border border-white/10 hover:border-neon-purple/50 text-white p-2.5 rounded-lg transition"
@@ -96,7 +96,7 @@ export function Footer() {
             </div>
 
             <a
-              href="https://discord.com/invite/pixelpalacee"
+              href="https://discord.gg/pxpl"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 text-xs font-bold text-neon-cyan bg-neon-cyan/10 border border-neon-cyan/30 px-3 py-1.5 rounded hover:bg-neon-cyan/20 transition"
@@ -110,7 +110,7 @@ export function Footer() {
 
         {/* Bottom Bar: Rights & Engineering Credit */}
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] text-zinc-500">
-          <div>© 2026 PIXEL PALACE ESPORTS. ALL RIGHTS RESERVED.</div>
+          <div>© {new Date().getFullYear()} PIXEL PALACE 2.0 ESPORTS. ALL RIGHTS RESERVED.</div>
 
           <div className="flex items-center gap-2">
             <span>ENGINEERED BY</span>

@@ -11,13 +11,13 @@ const MAP_BACKGROUNDS = {
   ancient: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?q=80&w=1200',
 };
 
-const OFFICIAL_LOGO_URL = 'https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png';
+const OFFICIAL_LOGO_URL = '/pixel-palace-2-logo.png';
 
 const THEMES = {
   CYBER_NEON: { name: 'Cyber Neon (Pixel Palace)', primary: '#ff007f', secondary: '#00f0ff', bgA: 'rgba(28, 8, 38, 0.94)', bgB: 'rgba(6, 32, 44, 0.94)' },
-  CLEAN_ESPORTS: { name: 'Clean Esports (ESL)', primary: '#ffffff', secondary: '#94a3b8', bgA: 'rgba(15, 23, 42, 0.96)', bgB: 'rgba(30, 41, 59, 0.96)' },
-  FACEIT_DARK: { name: 'FACEIT Orange', primary: '#ff5500', secondary: '#ffaa00', bgA: 'rgba(28, 14, 8, 0.94)', bgB: 'rgba(40, 20, 10, 0.94)' },
-  PGL_GOLD: { name: 'PGL Major Gold', primary: '#eab308', secondary: '#fef08a', bgA: 'rgba(30, 24, 8, 0.94)', bgB: 'rgba(18, 14, 5, 0.94)' }
+  CLEAN_ESPORTS: { name: 'Clean Esports Dark', primary: '#ffffff', secondary: '#94a3b8', bgA: 'rgba(15, 23, 42, 0.96)', bgB: 'rgba(30, 41, 59, 0.96)' },
+  FACEIT_DARK: { name: 'Ember Orange', primary: '#ff5500', secondary: '#ffaa00', bgA: 'rgba(28, 14, 8, 0.94)', bgB: 'rgba(40, 20, 10, 0.94)' },
+  PGL_GOLD: { name: 'Championship Gold', primary: '#eab308', secondary: '#fef08a', bgA: 'rgba(30, 24, 8, 0.94)', bgB: 'rgba(18, 14, 5, 0.94)' }
 };
 
 const BADGES = [
@@ -52,7 +52,7 @@ export const MatchShareCardModal = ({ match, onClose }) => {
   const [copied, setCopied] = useState(false);
 
   // Strict API Data Extraction (Zero Mock Data)
-  const mapName = (match?.liveMap || match?.map || 'de_cache').replace('de_', '').toUpperCase();
+  const mapName = (match?.liveMap || match?.map || 'de_inferno').replace('de_', '').toUpperCase();
   const mapKey = mapName.toLowerCase();
   
   const teamA = match?.teamA?.name || match?.team1Obj?.name || match?.team1_name || match?.team1 || 'Team A';
@@ -66,9 +66,12 @@ export const MatchShareCardModal = ({ match, onClose }) => {
   const scoreA = match?.mapScoreT1 ?? match?.seriesScore?.teamAWins ?? 0;
   const scoreB = match?.mapScoreT2 ?? match?.seriesScore?.teamBWins ?? 0;
   const isBye = match?.isBye || match?.status === 'BYE';
+  const statusUpper = String(match?.status || '').toUpperCase();
+  const isMatchLive = !isBye && ['LIVE', 'IN_PROGRESS', 'PAUSED'].includes(statusUpper);
+  const isMatchFinished = !isBye && ['COMPLETED', 'FINISHED', 'WALKOVER'].includes(statusUpper);
   const format = match?.format || (match?.best_of ? `BO${match.best_of}` : 'BO1');
   const roundName = match?.roundName || match?.stage || 'QUARTER FINAL';
-  const scheduleTime = match?.scheduleTime || match?.scheduled_at || match?.time || '31 JULY • 8:00 PM PKT';
+  const scheduleTime = match?.scheduleTime || match?.scheduled_at || match?.time || 'JAN 29, 2027 • 6:00 PM PKT';
 
   // Roster arrays from live API
   const rosterA = match?.team1_players || match?.teamA?.players || match?.rosterA || [];
@@ -216,11 +219,11 @@ export const MatchShareCardModal = ({ match, onClose }) => {
 
       ctx.font = '800 11px monospace';
       ctx.fillStyle = theme.primary;
-      ctx.fillText('COMMUNITY CUP 2', logoLoaded ? 212 : 60, 64);
+      ctx.fillText('DOUBLE TROUBLE — WINGMAN I', logoLoaded ? 212 : 60, 64);
 
       ctx.font = '700 10px monospace';
       ctx.fillStyle = theme.secondary;
-      ctx.fillText('2026 SEASON OFFICIAL MATCH POSTER', logoLoaded ? 212 : 60, 78);
+      ctx.fillText('PIXEL PALACE 2.0 • 2027 OFFICIAL MATCH POSTER', logoLoaded ? 212 : 60, 78);
       ctx.restore();
 
       // 5. Match Spec Chips (Top Right Stack)
@@ -575,27 +578,31 @@ export const MatchShareCardModal = ({ match, onClose }) => {
                 <Layout className="w-3.5 h-3.5" /> Pre-Match
               </button>
 
-              <button
-                onClick={() => setActiveTemplate('LIVE')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
-                  activeTemplate === 'LIVE'
-                    ? 'bg-rose-500/20 border-rose-500 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
-                    : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
-                }`}
-              >
-                <Radio className="w-3.5 h-3.5 text-rose-400 animate-pulse" /> Live Stream
-              </button>
+              {isMatchLive && (
+                <button
+                  onClick={() => setActiveTemplate('LIVE')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
+                    activeTemplate === 'LIVE'
+                      ? 'bg-rose-500/20 border-rose-500 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
+                      : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <Radio className="w-3.5 h-3.5 text-rose-400 animate-pulse" /> Live Stream
+                </button>
+              )}
 
-              <button
-                onClick={() => setActiveTemplate('RESULT')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
-                  activeTemplate === 'RESULT'
-                    ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
-                    : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5 text-amber-400" /> Final Result
-              </button>
+              {isMatchFinished && (
+                <button
+                  onClick={() => setActiveTemplate('RESULT')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 border cursor-pointer ${
+                    activeTemplate === 'RESULT'
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]'
+                      : 'bg-white/5 border-white/10 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> Final Result
+                </button>
+              )}
 
               <button
                 onClick={() => setActiveTemplate('MINIMAL')}
@@ -721,7 +728,7 @@ export const MatchShareCardModal = ({ match, onClose }) => {
                 Visual Broadcast Badge Picker
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                {BADGES.map((b) => (
+                {BADGES.filter((b) => !(b.includes('LIVE NOW') && !isMatchLive)).map((b) => (
                   <button
                     key={b}
                     onClick={() => setMatchBadge(b)}
@@ -806,7 +813,7 @@ export const MatchShareCardModal = ({ match, onClose }) => {
         {/* Action Buttons Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
           <div className="flex items-center gap-3 text-xs text-zinc-400 font-bold">
-            <a href="https://discord.com/invite/pixelpalacee" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-neon-cyan transition-colors">
+            <a href="https://discord.gg/pxpl" target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-neon-cyan transition-colors">
               <MessageCircle className="w-3.5 h-3.5 text-indigo-400" /> Discord
             </a>
             <span>•</span>

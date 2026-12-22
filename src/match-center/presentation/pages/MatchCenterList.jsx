@@ -578,14 +578,6 @@ export function MatchCenterList({ isAdmin = false, onSelectMatch }) {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
           <div className="flex items-center gap-4">
-            <div className="relative flex items-center justify-center shrink-0">
-              <div className="absolute inset-0 bg-neon-pink/30 blur-lg rounded-full animate-pulse" />
-              <img
-                src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png"
-                alt="Pixel Palace Official Emblem"
-                className="w-12 h-12 object-contain relative z-10"
-              />
-            </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-neon-cyan text-xs font-bold font-mono tracking-widest uppercase">

@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 let supabaseInstance = null;
 
-function getSupabase() {
+export function getSupabase() {
   if (supabaseInstance) return supabaseInstance;
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY;

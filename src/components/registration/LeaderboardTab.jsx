@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Trophy, Flame, Zap, Award, Search, TrendingUp, ShieldAlert, Target, X, User, ChevronUp, ChevronDown } from 'lucide-react';
+import { Trophy, Flame, Zap, Award, Search, TrendingUp, ShieldAlert, Target, X, User, ChevronUp, ChevronDown, Users, Clock } from 'lucide-react';
 import { LotGamingAdapter } from '../../match-center/infrastructure/LotGamingAdapter.js';
 import { getTeamLogoUrl, getTeamTag } from '../../utils/teamResolver.js';
+import { getSupabase } from '../../services/api/adapters/SupabaseRepository.js';
 
 // ── Player Detail Modal ──────────────────────────────────────────────────────
 function PlayerDetailModal({ player, rank, onClose }) {
@@ -64,7 +65,12 @@ function PlayerDetailModal({ player, rank, onClose }) {
                   <span className="text-zinc-400 text-[10px] font-bold uppercase tracking-widest font-mono">{player.team_name}</span>
                 </div>
                 <h2 className="text-xl font-black text-white font-heading uppercase tracking-tight leading-none mt-0.5">{player.name}</h2>
-                <p className="text-[10px] text-zinc-500 font-mono mt-0.5">{player.steam_id}</p>
+                <a
+                  href={`/player/${encodeURIComponent(player.name)}`}
+                  className="text-[10px] text-cyan-400 hover:text-cyan-300 font-mono mt-0.5 inline-block transition"
+                >
+                  View Player Profile →
+                </a>
               </div>
             </div>
             <button
@@ -126,17 +132,101 @@ function PlayerDetailModal({ player, rank, onClose }) {
   );
 }
 
-export function LeaderboardTab() {
+export function LeaderboardTab({ tournament }) {
+  const isWingman =
+    tournament?.slug === 'pp2-wingman-1' ||
+    String(tournament?.format || '').toLowerCase().includes('2v2') ||
+    String(tournament?.gameMode || '').toLowerCase().includes('wingman');
+
   const [leaderboardData, setLeaderboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isWingman);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('kills'); // Default locked to 'kills' as requested!
+  const [sortBy, setSortBy] = useState(isWingman ? 'hltv_rating' : 'kills');
   const [stageFilter, setStageFilter] = useState('all'); // 'all' | 'semis_plus' | 'playoffs' | 'group'
   const [minMatches, setMinMatches] = useState(0); // 0 | 2 | 3
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [selectedPlayerRank, setSelectedPlayerRank] = useState(null);
+  const [viewMode, setViewMode] = useState('players'); // 'players' | 'duos'
+  const [registeredSeeds, setRegisteredSeeds] = useState([]);
+  const [seedSearch, setSeedSearch] = useState('');
+  const [seedRegion, setSeedRegion] = useState('ALL');
+  const [countdown, setCountdown] = useState('');
 
   useEffect(() => {
+    if (!isWingman) return;
+    const targetMs = new Date(tournament?.startTime || '2027-01-29T18:00:00+05:00').getTime();
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setCountdown(diff === 0 ? 'LIVE NOW' : `${d}D ${h}H ${m}M ${s}S`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [isWingman, tournament?.startTime]);
+
+  useEffect(() => {
+    if (!isWingman) return;
+    let active = true;
+    let channel = null;
+    const supabase = getSupabase();
+
+    const loadSeeds = async (tournamentId) => {
+      try {
+        const { data: regs } = await supabase
+          .from('tournament_registrations')
+          .select('id, team_id, status, created_at, teams(id, name, tag, logo_url, primary_color, region)')
+          .eq('tournament_id', tournamentId)
+          .order('created_at', { ascending: true });
+        if (active && Array.isArray(regs)) {
+          setRegisteredSeeds(regs.filter(r => r.teams));
+        }
+      } catch {
+        // Non-blocking: empty state stays visible
+      }
+    };
+
+    const init = async () => {
+      try {
+        const slug = tournament?.slug || 'pp2-wingman-1';
+        const { data: t } = await supabase
+          .from('tournaments')
+          .select('id')
+          .eq('slug', slug)
+          .maybeSingle();
+        if (!t?.id || !active) return;
+
+        await loadSeeds(t.id);
+
+        channel = supabase
+          .channel(`leaderboard-seeds-${t.id}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'tournament_registrations', filter: `tournament_id=eq.${t.id}` },
+            () => loadSeeds(t.id)
+          )
+          .subscribe();
+      } catch {
+        // Non-blocking
+      }
+    };
+
+    init();
+    return () => {
+      active = false;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [isWingman, tournament?.slug]);
+
+  useEffect(() => {
+    if (isWingman) {
+      setLeaderboardData({ players: [], match_count: 0, season: { name: tournament?.title || tournament?.name } });
+      setLoading(false);
+      return;
+    }
     let active = true;
     const loadLeaderboard = async () => {
       setLoading(true);
@@ -148,7 +238,7 @@ export function LeaderboardTab() {
     };
     loadLeaderboard();
     return () => { active = false; };
-  }, []);
+  }, [isWingman, tournament?.title, tournament?.name]);
 
   const players = leaderboardData?.players || [];
 
@@ -214,7 +304,7 @@ export function LeaderboardTab() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `pixel_palace_season1_leaderboard.csv`);
+    link.setAttribute('download', `${tournament?.slug || 'pixel_palace_season1'}_leaderboard.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -231,6 +321,206 @@ export function LeaderboardTab() {
     const avgAdr = (players.reduce((s, p) => s + parseFloat(p.adr || 0), 0) / players.length).toFixed(1);
     return { totalKills, avgRating, avgKd, totalAces, avgAdr, totalRounds: Math.round(totalRounds) };
   })();
+
+  if (isWingman && players.length === 0) {
+    const filteredSeeds = registeredSeeds.filter((reg) => {
+      const q = seedSearch.trim().toLowerCase();
+      const name = (reg.teams?.name || '').toLowerCase();
+      const tag = (reg.teams?.tag || '').toLowerCase();
+      const region = (reg.teams?.region || '').toUpperCase();
+      const matchesSearch = !q || name.includes(q) || tag.includes(q);
+      const matchesRegion = seedRegion === 'ALL' || region.includes(seedRegion);
+      return matchesSearch && matchesRegion;
+    });
+
+    return (
+      <div className="max-w-7xl mx-auto space-y-6 font-mono animate-in fade-in duration-300">
+        {/* Header Banner */}
+        <div className="glass-panel p-6 border-l-4 border-l-cyan-400 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-widest mb-1">
+              <Trophy className="w-4 h-4 text-cyan-400" /> OFFICIAL 2V2 WINGMAN LEADERBOARD
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                SYNCED WITH MATCH SERVERS
+              </span>
+            </div>
+            <h2 className="text-2xl font-bold font-heading text-white uppercase tracking-wider">
+              {tournament?.title || tournament?.name || 'Double Trouble — Wingman I (2027)'}
+            </h2>
+            <p className="text-sm text-zinc-400 mt-1">
+              Live player &amp; duo rankings powered by Wingman-specific metrics (HLTV 2.0, 2K Clutches, Opening Duels, ADR, HS%).
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="bg-black/60 border border-cyan-500/30 rounded-xl px-3.5 py-2 flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-cyan-400" />
+              <div>
+                <div className="text-[8px] text-zinc-500 uppercase font-bold tracking-widest">STATS UNLOCK IN</div>
+                <div className="text-xs font-black text-cyan-300 font-mono">{countdown || 'JAN 29, 2027'}</div>
+              </div>
+            </div>
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('pp-switch-tab', { detail: 'register' }))}
+              className="bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-bold px-4 py-2.5 rounded-xl uppercase tracking-wider transition"
+            >
+              Register Team →
+            </button>
+          </div>
+        </div>
+
+        {/* Players | Duos Toggle */}
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="inline-flex bg-black/60 border border-white/10 rounded-xl p-1 gap-1">
+            <button
+              onClick={() => setViewMode('players')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition ${
+                viewMode === 'players'
+                  ? 'bg-cyan-500/20 border border-cyan-400/50 text-cyan-300'
+                  : 'text-zinc-400 hover:text-white border border-transparent'
+              }`}
+            >
+              <User className="w-3.5 h-3.5" /> Players
+            </button>
+            <button
+              onClick={() => setViewMode('duos')}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition ${
+                viewMode === 'duos'
+                  ? 'bg-cyan-500/20 border border-cyan-400/50 text-cyan-300'
+                  : 'text-zinc-400 hover:text-white border border-transparent'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" /> Duos (Teams)
+            </button>
+          </div>
+          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">
+            {viewMode === 'players' ? 'Individual 2v2 Stats' : 'Team Win/Loss & Round Diff'}
+          </span>
+        </div>
+
+        {/* Locked Wingman Awards Preview Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { title: 'Tournament MVP', subtitle: 'Highest HLTV 2.0 Rating (Playoffs+)', icon: Trophy, color: 'amber' },
+            { title: 'Clutch King', subtitle: 'Most 1v2 Clutches Won', icon: Flame, color: 'cyan' },
+            { title: 'Headshot Machine', subtitle: 'Highest HS% (Min. 2 Matches)', icon: Target, color: 'emerald' },
+          ].map(({ title, subtitle, icon: Icon, color }) => {
+            const borderCls = color === 'amber' ? 'border-amber-500/30' : color === 'cyan' ? 'border-cyan-500/30' : 'border-emerald-500/30';
+            const textCls = color === 'amber' ? 'text-amber-400' : color === 'cyan' ? 'text-cyan-400' : 'text-emerald-400';
+            const bgCls = color === 'amber' ? 'bg-amber-500/10' : color === 'cyan' ? 'bg-cyan-500/10' : 'bg-emerald-500/10';
+            return (
+              <div key={title} className={`glass-panel p-4 border ${borderCls} rounded-2xl flex items-center gap-3 bg-black/40`}>
+                <div className={`w-11 h-11 rounded-xl ${bgCls} border ${borderCls} flex items-center justify-center shrink-0`}>
+                  <Icon className={`w-5 h-5 ${textCls}`} />
+                </div>
+                <div className="min-w-0">
+                  <div className={`text-[9px] font-extrabold uppercase tracking-widest ${textCls}`}>{title}</div>
+                  <div className="text-sm font-black text-white font-heading uppercase">TBD — Jan 31</div>
+                  <div className="text-[10px] text-zinc-500 truncate">{subtitle}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Pre-Tournament Registered Seed Watchlist */}
+        <div className="glass-panel border border-white/10 rounded-2xl bg-black/40 overflow-hidden">
+          <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 className="text-sm font-black text-white font-heading uppercase tracking-wider">
+                Pre-Tournament Seed Watchlist
+              </h3>
+              <p className="text-[10px] text-zinc-500">
+                Registered squads for {tournament?.title || 'Double Trouble'} — live stats unlock Jan 29, 2027.
+              </p>
+            </div>
+            <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-400/30 px-2.5 py-1 rounded-full">
+              {registeredSeeds.length} / {tournament?.maxTeams || 32} REGISTERED
+            </span>
+          </div>
+
+          {registeredSeeds.length > 0 && (
+            <div className="px-5 py-3 border-b border-white/5 bg-black/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-xs">
+                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={seedSearch}
+                  onChange={(e) => setSeedSearch(e.target.value)}
+                  placeholder="Search duo or tag..."
+                  className="w-full bg-black/60 border border-white/10 focus:border-cyan-400/50 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none transition"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {['ALL', 'PK', 'IN', 'MENA', 'SEA'].map((region) => (
+                  <button
+                    key={region}
+                    onClick={() => setSeedRegion(region)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition ${
+                      seedRegion === region
+                        ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
+                        : 'bg-black/40 border-white/10 text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {region}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {registeredSeeds.length === 0 ? (
+            <div className="p-8 text-center space-y-3">
+              <p className="text-xs text-zinc-400">
+                No squads locked in yet. Be the first duo to claim the <span className="text-white font-bold">#1 Seed</span> spot!
+              </p>
+              <button
+                onClick={() => window.dispatchEvent(new CustomEvent('pp-switch-tab', { detail: 'register' }))}
+                className="inline-flex items-center gap-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-bold px-4 py-2 rounded-xl uppercase tracking-wider transition"
+              >
+                Register Your Duo →
+              </button>
+            </div>
+          ) : filteredSeeds.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-500">
+              No registered duos match your current search or region filter.
+            </div>
+          ) : (
+            <div className="divide-y divide-white/5">
+              {filteredSeeds.map((reg, idx) => (
+                <a
+                  key={reg.id}
+                  href={`/team/${reg.teams.id}`}
+                  className="px-5 py-3 flex items-center justify-between gap-4 hover:bg-white/5 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs font-black text-zinc-500 w-7">#{idx + 1}</span>
+                    {reg.teams.logo_url ? (
+                      <img src={reg.teams.logo_url} alt={reg.teams.name} className="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0" />
+                    ) : (
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-black text-white border border-white/10 shrink-0"
+                        style={{ background: reg.teams.primary_color || '#1e293b' }}
+                      >
+                        {(reg.teams.tag || reg.teams.name || 'T').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-white truncate">{reg.teams.name}</div>
+                      <div className="text-[10px] text-zinc-500 uppercase">{reg.teams.region || 'MENA / SA'} · {reg.teams.tag || 'DUO'}</div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
+                    {reg.status || 'CONFIRMED'}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 font-mono animate-in fade-in duration-300">
@@ -250,7 +540,7 @@ export function LeaderboardTab() {
             <Trophy className="w-4 h-4 text-amber-400 animate-pulse" /> OFFICIAL SEASON LEADERBOARD
           </div>
           <h2 className="text-2xl font-bold font-heading text-white uppercase tracking-wider">
-            {leaderboardData?.season?.name || 'PixelPalace Community Cup 2'}
+            {tournament?.title || leaderboardData?.season?.name || 'PixelPalace Community Cup 2'}
           </h2>
           <p className="text-sm text-zinc-400 mt-1">
             Ranked player performance matrix across {leaderboardData?.match_count || 27} official bracket matches. Powered by FLUX Impact Rating & HLTV 2.0. Default sort: Kills.

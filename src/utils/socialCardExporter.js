@@ -284,7 +284,7 @@ export function generateSocialMatchCard(match) {
     ctx.fillText('📺 twitch.tv/PixelPalace', 50, 585);
 
     ctx.textAlign = 'center';
-    ctx.fillText('📷 @PixelPalaceEsports   ·   💬 discord.gg/PixelPalace', 600, 585);
+    ctx.fillText('📷 @PixelPalaceEsports   ·   💬 discord.gg/pxpl', 600, 585);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#a78bfa';

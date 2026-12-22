@@ -18,9 +18,9 @@ export function BootSequence({ onComplete }) {
   ];
 
   const proTips = [
-    "Akros Anti-Cheat must be active prior to launching the CS2 client.",
-    "All players must join the Pixel Palace Voice Channels during tournament matches.",
-    "CSTV spectator telemetry has a 120-second broadcast delay to ensure competitive integrity.",
+    "FluxAC Anti-Cheat must be active prior to launching the CS2 client.",
+    "All players must join discord.gg/pxpl Voice Channels during tournament matches.",
+    "Double Trouble — Wingman I (2027) registration closes January 25, 2027.",
     "Use the Broadcast Media Studio in the Match Center to export 4K social cards."
   ];
 
@@ -32,12 +32,12 @@ export function BootSequence({ onComplete }) {
     }, 1500);
 
     const sequence = [
-      "INIT_PIXEL_PALACE_ENTERPRISE_CORE_v3.0...",
+      "INIT_PIXEL_PALACE_2_0_CORE...",
       "ESTABLISHING_HIGH_SPEED_ESPORTS_UPLINK...",
-      "AKROS_KERNEL_ANTI_CHEAT_VERIFIED [DRIVER v4.2]...",
-      "CSTV_TELEMETRY_SERVERS_SYNCHRONIZED...",
+      "FLUXAC_ANTI_CHEAT_PROTOCOL_READY...",
+      "SUPABASE_REALTIME_SYNC_ACTIVE...",
       "FETCHING_TOURNAMENT_CIRCUIT_STATE...",
-      "ALL_SYSTEMS_NOMINAL_WELCOME_OPERATOR"
+      "ALL_SYSTEMS_NOMINAL_WELCOME_PLAYER"
     ];
 
     let currentLine = 0;
@@ -97,7 +97,7 @@ export function BootSequence({ onComplete }) {
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
           </span>
-          <span className="text-white font-heading font-black tracking-wider">PIXEL PALACE OS v3.0</span>
+          <span className="text-white font-heading font-black tracking-wider">PIXEL PALACE 2.0</span>
           <span className="hidden sm:inline text-zinc-500">• ENTERPRISE BROADCAST CORE</span>
         </div>
 
@@ -110,7 +110,7 @@ export function BootSequence({ onComplete }) {
             SGP: 28ms
           </span>
           <span className="flex items-center gap-1 text-neon-pink bg-neon-pink/10 px-2 py-0.5 rounded border border-neon-pink/20">
-            <ShieldCheck className="w-3 h-3" /> AKROS SECURED
+            <ShieldCheck className="w-3 h-3" /> FLUXAC SECURED
           </span>
         </div>
       </div>
@@ -125,19 +125,19 @@ export function BootSequence({ onComplete }) {
         {/* Logo Emblem */}
         <div className="relative mb-4">
           <div className="absolute inset-0 bg-neon-cyan/40 blur-3xl rounded-full animate-ping opacity-60" />
-          <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border border-white/20 p-2 flex items-center justify-center bg-black/60 backdrop-blur-md shadow-[0_0_50px_rgba(0,240,255,0.3)] relative">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full flex items-center justify-center relative">
             <img 
-              src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png" 
-              alt="Pixel Palace Official Logo" 
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain relative z-10 drop-shadow-[0_0_30px_rgba(0,240,255,0.6)] animate-pulse"
+              src="/pixel-palace-2-logo.png" 
+              alt="Pixel Palace 2.0 Official Logo" 
+              className="w-full h-full object-contain relative z-10 drop-shadow-[0_0_35px_rgba(0,240,255,0.65)] scale-105"
             />
           </div>
         </div>
 
         {/* Title */}
         <div className="glitch-wrapper mb-2">
-          <h1 className="text-4xl sm:text-5xl font-black text-white italic tracking-tighter font-heading uppercase drop-shadow-2xl leading-none glitch" data-text="PIXEL PALACE">
-            PIXEL PALACE
+          <h1 className="text-4xl sm:text-5xl font-black text-white italic tracking-tighter font-heading uppercase drop-shadow-2xl leading-none glitch" data-text="PIXEL PALACE 2.0">
+            PIXEL PALACE 2.0
           </h1>
         </div>
 
@@ -193,7 +193,7 @@ export function BootSequence({ onComplete }) {
       <div className="w-full max-w-5xl border-t border-white/10 pt-4 flex flex-wrap items-center justify-between gap-3 text-[10px] text-zinc-400 font-bold uppercase tracking-widest relative z-10 backdrop-blur-sm">
         <div className="flex items-center gap-2 text-zinc-300">
           <ShieldCheck className="w-4 h-4 text-neon-cyan" />
-          <span>AKROS KERNEL ANTI-CHEAT INSTALLED</span>
+          <span>FLUXAC ANTI-CHEAT ACTIVE</span>
         </div>
 
         <div className="flex items-center gap-2 text-rose-400">

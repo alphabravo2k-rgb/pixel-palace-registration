@@ -30,6 +30,8 @@ import {
 import { resolveSteam64 } from '../../services/steam';
 import { fetchFaceitProfile } from '../../services/faceit';
 import { LogoUploader } from './LogoUploader';
+import { useAuth } from '../../context/AuthContext';
+import { getSupabase } from '../../services/api/adapters/SupabaseRepository';
 import { SYSTEM_CONFIG, FEATURES } from '../../config/systemConfig';
 import { migrateDraft, SCHEMA_VERSION } from '../../utils/draftMigrator';
 import { EVENT_SCHEMA_VERSION } from '../../constants/eventSchema';
@@ -175,6 +177,40 @@ export const TournamentForm = ({ tournament, slots }) => {
       agreeSchedule: false
     },
   });
+
+  // ── Auto-fill Captain & Team from Supabase Profile ──────────────────────
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user) return;
+    const sb = getSupabase();
+    if (!sb) return;
+
+    sb.from('profiles')
+      .select('username, display_name, steam_id, faceit_id, discord_handle, country')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        const ign = data.display_name || data.username;
+        if (ign && !getValues('players.0.ign')) setValue('players.0.ign', ign);
+        if (data.discord_handle && !getValues('players.0.discord')) setValue('players.0.discord', data.discord_handle);
+        if (data.steam_id && !getValues('players.0.steamUrl')) setValue('players.0.steamUrl', data.steam_id);
+        if (data.faceit_id && !getValues('players.0.faceitUrl')) setValue('players.0.faceitUrl', data.faceit_id);
+        if (data.country && !getValues('teamRegion')) setValue('teamRegion', data.country);
+      });
+
+    sb.from('teams')
+      .select('name, tag, region')
+      .eq('captain_id', user.id)
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        if (data.name && !getValues('teamName')) setValue('teamName', data.name);
+        if (data.tag && !getValues('teamTag')) setValue('teamTag', data.tag);
+        if (data.region && !getValues('teamRegion')) setValue('teamRegion', data.region);
+      });
+  }, [user, getValues, setValue]);
 
   // ── Session Management System States & Refs ───────────────────────────────
   const lockOwnerId = useMemo(() => crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36), []);

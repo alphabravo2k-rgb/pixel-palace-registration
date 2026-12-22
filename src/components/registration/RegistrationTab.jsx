@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertOctagon, MessageCircle, Target, ShieldAlert, ShieldCheck, Download, Layers } from 'lucide-react';
 import { TournamentInfo } from './TournamentInfo';
 import { TournamentForm } from '../forms/TournamentForm';
+import { TeamBasedRegistration } from './TeamBasedRegistration';
 
 export const RegistrationTab = ({ 
   tournament, 
@@ -10,7 +11,41 @@ export const RegistrationTab = ({
   failedMapImages, 
   handleMapImgError 
 }) => {
-  const isClosed = slots?.registration ? !slots.registration.isAcceptingRegistrations : (timeLeft === 'OFFLINE');
+  const [liveCountdown, setLiveCountdown] = useState('');
+
+  useEffect(() => {
+    if (!tournament.registrationDeadline) return;
+    const tick = () => {
+      const diff = new Date(tournament.registrationDeadline).getTime() - Date.now();
+      if (diff <= 0) {
+        setLiveCountdown('');
+        return;
+      }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setLiveCountdown(
+        [d, h, m, s].map((v) => String(v).padStart(2, '0')).join(':')
+      );
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [tournament.registrationDeadline]);
+
+  const effectiveTimeLeft =
+    tournament.id === 'pp2-wingman-1' && liveCountdown ? liveCountdown : timeLeft;
+
+  const isDeadlinePassed = tournament.registrationDeadline
+    ? new Date(tournament.registrationDeadline).getTime() <= Date.now()
+    : false;
+  const isClosed =
+    tournament.id === 'pp2-wingman-1'
+      ? isDeadlinePassed
+      : slots?.registration
+      ? !slots.registration.isAcceptingRegistrations
+      : timeLeft === 'OFFLINE';
   const title = slots?.registration?.title || "REGISTRATION CLOSED";
   const subtitle = slots?.registration?.subtitle || "The registration deadline has passed.";
   const severity = slots?.registration?.severity || "error";
@@ -31,7 +66,7 @@ export const RegistrationTab = ({
                 <div>
                   <strong className="text-white uppercase tracking-widest font-bold">Mandatory Discord</strong>
                   <p className="text-zinc-400 leading-tight mt-1">
-                    All players MUST be in the Pixel Palace Discord server. Failure to join results in disqualification.
+                    All players MUST be in the Pixel Palace 2.0 Discord server (<a href="https://discord.gg/pxpl" target="_blank" rel="noreferrer" className="text-[#5865F2] underline">discord.gg/pxpl</a>). Failure to join results in disqualification.
                   </p>
                 </div>
               </li>
@@ -57,12 +92,12 @@ export const RegistrationTab = ({
           <div className="hud-crosshair br opacity-30" />
           <p className="text-[10px] uppercase tracking-[0.3em] text-neon-pink mb-4 font-bold font-body">Registration Closes In</p>
           <div className="flex items-center gap-3">
-            {isClosed || timeLeft === 'TBD' ? (
-              <p className={`text-5xl font-heading tracking-widest leading-none ${isClosed ? 'text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]' : 'text-white'}`}>
-                {isClosed ? 'CLOSED' : 'TBD'}
+            {isClosed || effectiveTimeLeft === 'TBD' || !effectiveTimeLeft || !effectiveTimeLeft.includes(':') ? (
+              <p className={`text-4xl font-heading tracking-widest leading-none ${isClosed ? 'text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]' : 'text-emerald-400'}`}>
+                {isClosed ? 'CLOSED' : 'OPEN'}
               </p>
             ) : (
-              timeLeft.split(':').map((val, i) => (
+              effectiveTimeLeft.split(':').map((val, i) => (
                 <React.Fragment key={i}>
                   <div className="flex flex-col items-center">
                     <span className="text-4xl md:text-5xl font-heading tracking-widest leading-none text-white drop-shadow-[0_0_15px_rgba(240,0,255,0.4)]">
@@ -87,11 +122,11 @@ export const RegistrationTab = ({
             <ul className="text-sm space-y-3 text-zinc-300 font-body mb-5">
               <li className="flex gap-3 items-start">
                 <ShieldCheck className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                <span className="leading-tight"><strong>Akros Anti-Cheat</strong> is 100% required. No exceptions.</span>
+                <span className="leading-tight"><strong>{tournament.antiCheat || 'FluxAC'} Anti-Cheat</strong> is 100% required. No exceptions.</span>
               </li>
             </ul>
-            <a href="https://akros.ac/#download" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full py-3 bg-neon-cyan/10 border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black text-sm font-bold uppercase tracking-widest transition-all font-body rounded shadow-[0_0_15px_rgba(0,240,255,0.2)]">
-              <Download className="w-4 h-4" /> Download Akros Client
+            <a href={tournament.antiCheatUrl || 'https://ac.fluxcs.app/download/fluxac.exe'} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full py-3 bg-neon-cyan/10 border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-black text-sm font-bold uppercase tracking-widest transition-all font-body rounded shadow-[0_0_15px_rgba(0,240,255,0.2)]">
+              <Download className="w-4 h-4" /> Download {tournament.antiCheat || 'FluxAC'} Client
             </a>
           </div>
         )}
@@ -136,7 +171,11 @@ export const RegistrationTab = ({
             <p className="mt-4 font-body uppercase text-sm tracking-widest text-zinc-400">{subtitle}</p>
           </div>
         ) : (
-          <TournamentForm tournament={tournament} slots={slots} />
+          tournament.id === 'pp2-wingman-1' ? (
+            <TeamBasedRegistration tournament={tournament} />
+          ) : (
+            <TournamentForm tournament={tournament} slots={slots} />
+          )
         )}
       </div>
     </div>

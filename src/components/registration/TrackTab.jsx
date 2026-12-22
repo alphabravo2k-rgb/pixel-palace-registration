@@ -2,12 +2,239 @@ import React, { useState, useEffect } from 'react';
 import { 
   Search, Lock, CheckCircle2, XCircle, AlertCircle, RefreshCw, 
   User, ShieldCheck, ExternalLink, AlertOctagon, HelpCircle, Trophy, 
-  MessageSquare, Clock, Copy, Check, Headphones, ShieldAlert, ChevronRight, X
+  MessageSquare, Clock, Copy, Check, Headphones, ShieldAlert, ChevronRight, X, History, Users
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { getSupabase } from '../../services/api/adapters/SupabaseRepository';
 import { trackRegistration } from '../../services/sheets';
 import { Terminal } from '../../utils/logger';
 
+const WingmanTeamTracker = ({ tournament }) => {
+  const { user, loading: authLoading } = useAuth();
+  const [regs, setRegs] = useState([]);
+  const [logsByTeam, setLogsByTeam] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    let channel = null;
+    const sb = getSupabase();
+    if (!sb) {
+      setLoading(false);
+      return;
+    }
+
+    const loadMyTracking = async () => {
+      try {
+        const { data: tRow } = await sb
+          .from('tournaments')
+          .select('id')
+          .eq('slug', tournament.slug)
+          .maybeSingle();
+        if (!tRow?.id || !active) {
+          setLoading(false);
+          return;
+        }
+
+        const { data: regRows } = await sb
+          .from('tournament_registrations')
+          .select('id, team_id, status, created_at, teams(id, name, tag, logo_url, primary_color, region, captain_id)')
+          .eq('tournament_id', tRow.id)
+          .eq('captain_id', user.id)
+          .order('created_at', { ascending: false });
+
+        const list = (regRows || []).filter((r) => r.teams);
+        if (active) setRegs(list);
+
+        const teamIds = list.map((r) => r.team_id).filter(Boolean);
+        if (teamIds.length > 0) {
+          const { data: auditRows } = await sb
+            .from('tournament_audit_logs')
+            .select('id, team_id, action, details, created_at')
+            .eq('tournament_id', tRow.id)
+            .in('team_id', teamIds)
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+          const grouped = {};
+          (auditRows || []).forEach((log) => {
+            if (!grouped[log.team_id]) grouped[log.team_id] = [];
+            grouped[log.team_id].push(log);
+          });
+          if (active) setLogsByTeam(grouped);
+        }
+
+        if (!channel) {
+          channel = sb
+            .channel(`track-my-team-${tRow.id}-${user.id}`)
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'tournament_registrations', filter: `tournament_id=eq.${tRow.id}` },
+              () => loadMyTracking()
+            )
+            .subscribe();
+        }
+      } catch {
+        // Non-blocking
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadMyTracking();
+    return () => {
+      active = false;
+      if (channel) sb.removeChannel(channel);
+    };
+  }, [user, authLoading, tournament.slug]);
+
+  if (authLoading || loading) {
+    return (
+      <div className="max-w-4xl mx-auto rounded-2xl border border-white/10 bg-[#080b18]/95 p-10 text-center text-xs text-zinc-400 font-mono">
+        Syncing your live registration status...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-4xl mx-auto rounded-2xl border border-white/10 bg-[#080b18]/95 p-10 text-center font-mono space-y-4">
+        <Lock className="mx-auto h-10 w-10 text-cyan-400" />
+        <h2 className="text-xl font-heading font-black text-white uppercase tracking-wider">
+          Sign In To Track Your Team
+        </h2>
+        <p className="text-xs text-zinc-400 max-w-md mx-auto">
+          No more 36-character Submission IDs. Log in to see your live status, roster, and immutable audit timeline for{' '}
+          <span className="text-white font-bold">{tournament.name}</span>.
+        </p>
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Link to="/login" className="rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold uppercase text-white hover:bg-white/10 transition">
+            Login
+          </Link>
+          <Link to="/register" className="rounded-xl bg-cyan-400 px-5 py-2.5 text-xs font-bold uppercase text-black hover:brightness-110 transition">
+            Create Account
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (regs.length === 0) {
+    return (
+      <div className="max-w-4xl mx-auto rounded-2xl border border-white/10 bg-[#080b18]/95 p-10 text-center font-mono space-y-4">
+        <Users className="mx-auto h-10 w-10 text-cyan-400" />
+        <h2 className="text-xl font-heading font-black text-white uppercase tracking-wider">
+          No Active Registration Found
+        </h2>
+        <p className="text-xs text-zinc-400 max-w-md mx-auto">
+          You don&apos;t have a team registered for <span className="text-white font-bold">{tournament.name}</span> yet.
+        </p>
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('pp-switch-tab', { detail: 'register' }))}
+          className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+        >
+          Register Your Duo →
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto font-mono space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <div className="flex items-center gap-2 text-[10px] font-bold text-cyan-400 uppercase tracking-widest">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            LIVE AUTHENTICATED TRACKER
+          </div>
+          <h2 className="text-xl font-heading font-black text-white uppercase tracking-wider">
+            My Tournament Registrations
+          </h2>
+        </div>
+        <span className="text-[10px] text-zinc-500 uppercase">No ID required • Realtime sync</span>
+      </div>
+
+      {regs.map((reg) => {
+        const s = (reg.status || 'pending').toUpperCase();
+        const badgeCls = ['APPROVED', 'VERIFIED', 'ROSTER_LOCKED', 'CONFIRMED'].includes(s)
+          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+          : ['REJECTED', 'DISQUALIFIED', 'WITHDRAWN'].includes(s)
+            ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+            : 'bg-amber-500/15 border-amber-500/40 text-amber-300';
+        const teamLogs = logsByTeam[reg.team_id] || [];
+
+        return (
+          <div key={reg.id} className="rounded-2xl border border-white/10 bg-[#080b18]/95 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                {reg.teams.logo_url ? (
+                  <img src={reg.teams.logo_url} alt={reg.teams.name} className="w-11 h-11 rounded-xl object-cover border border-white/10 shrink-0" />
+                ) : (
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center text-xs font-black text-white border border-white/10 shrink-0"
+                    style={{ background: reg.teams.primary_color || '#1e293b' }}
+                  >
+                    {(reg.teams.tag || reg.teams.name || 'T').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="text-base font-heading font-black text-white uppercase truncate">
+                    {reg.teams.tag ? `[${reg.teams.tag}] ` : ''}{reg.teams.name}
+                  </div>
+                  <div className="text-[10px] text-zinc-500 uppercase">
+                    {reg.teams.region || 'MENA / SA'} · Registered {new Date(reg.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase ${badgeCls}`}>
+                  {s}
+                </span>
+                <Link
+                  to={`/team/${reg.teams.id}`}
+                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase text-white hover:bg-white/10 transition"
+                >
+                  Open Team →
+                </Link>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                <History className="w-3.5 h-3.5 text-cyan-400" />
+                Immutable Audit Timeline
+              </div>
+              {teamLogs.length === 0 ? (
+                <p className="text-[11px] text-zinc-500">Registration recorded. Any status updates will appear here automatically.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {teamLogs.map((log) => (
+                    <div key={log.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/40 px-3 py-2 text-[11px]">
+                      <span className="text-cyan-300 font-bold">{log.action}</span>
+                      <span className="text-zinc-500">{new Date(log.created_at).toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export const TrackTab = ({ tournament, playHover, playClick, onSelectPlayer }) => {
+  if (tournament?.slug === 'pp2-wingman-1') {
+    return <WingmanTeamTracker tournament={tournament} />;
+  }
   const [searchId, setSearchId] = useState('');
   const [secondaryId, setSecondaryId] = useState('');
   const [loading, setLoading] = useState(false);

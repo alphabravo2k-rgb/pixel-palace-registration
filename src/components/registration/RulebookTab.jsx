@@ -4,7 +4,212 @@ import {
   Layers, Clock, CheckCircle2, ChevronRight, ExternalLink, CheckSquare, Square, Gavel, Users 
 } from 'lucide-react';
 
+const WingmanRulebook = ({ tournament }) => {
+  const [checkedRules, setCheckedRules] = useState({});
+  const toggleRuleCheck = (id) => setCheckedRules((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const antiCheatUrl = tournament?.antiCheatUrl || 'https://ac.fluxcs.app/download/fluxac.exe';
+  const discordUrl = tournament?.discord || 'https://discord.gg/pxpl';
+  const maps = Array.isArray(tournament?.maps) && tournament.maps.length > 0
+    ? tournament.maps
+    : ['Inferno', 'Nuke', 'Overpass', 'Vertigo', 'Dust2', 'Mirage'];
+
+  const checklist = [
+    { id: 'w1', title: 'FluxAC Client Mandatory', desc: 'Both active players (and any substitute entering a match) MUST run FluxAC before connecting to the server.' },
+    { id: 'w2', title: 'Discord Server & Voice Channels', desc: 'All players must be in discord.gg/pxpl and join the official Pixel Voice Channels 15 minutes before match time.' },
+    { id: 'w3', title: '2v2 Wingman Format (MR8)', desc: 'Matches are played in CS2 Wingman 2v2 mode (MR8 — first to 9 rounds). Overtime is MR3.' },
+    { id: 'w4', title: 'Roster & Substitute Lock (Jan 25)', desc: '2 starters + max 1 substitute. No roster swaps after registration closes on Jan 25, 2027 without admin override.' },
+    { id: 'w5', title: 'Verified Account & Fair Play', desc: 'Accounts must match registered Steam/FACEIT profiles. Smurfing, cheating, or exploits result in immediate DQ and ban.' },
+  ];
+
+  const completed = Object.values(checkedRules).filter(Boolean).length;
+
+  return (
+    <div className="max-w-6xl mx-auto font-mono space-y-6 animate-in fade-in duration-300">
+      {/* Header */}
+      <div className="glass-panel p-6 border-l-4 border-l-cyan-400 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-widest mb-1">
+            <BookOpen className="w-4 h-4" /> OFFICIAL 2V2 WINGMAN RULEBOOK
+          </div>
+          <h2 className="text-2xl font-heading font-black text-white uppercase tracking-wider">
+            {tournament?.name || 'Double Trouble — Wingman I (2027)'}
+          </h2>
+          <p className="text-xs text-zinc-400 mt-1">
+            January 29–31, 2027 · 6PM PKT | 6:30PM IST | 5PM GST · Prize Pool: $600 USD (1st: $420 | 2nd: $180)
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold uppercase text-white hover:bg-white/10 transition"
+          >
+            <FileText className="w-3.5 h-3.5" /> Print Rules
+          </button>
+          <a
+            href={antiCheatUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold uppercase text-emerald-300 hover:bg-emerald-500/25 transition"
+          >
+            <Download className="w-3.5 h-3.5" /> Download FluxAC
+          </a>
+          <a
+            href={discordUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#5865F2]/50 bg-[#5865F2]/20 px-4 py-2 text-xs font-bold uppercase text-white hover:bg-[#5865F2]/30 transition"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Discord
+          </a>
+        </div>
+      </div>
+
+      {/* Mandatory Pre-Match Checklist */}
+      <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-heading font-black text-white uppercase tracking-wider">
+            Pre-Match Captain Checklist
+          </h3>
+          <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-400/30 px-2.5 py-0.5 rounded-full">
+            {completed} / {checklist.length} ACKNOWLEDGED
+          </span>
+        </div>
+        <div className="space-y-2">
+          {checklist.map((item) => {
+            const done = !!checkedRules[item.id];
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => toggleRuleCheck(item.id)}
+                className={`w-full text-left rounded-xl border p-3.5 flex items-start gap-3 transition ${
+                  done
+                    ? 'border-emerald-500/40 bg-emerald-500/10'
+                    : 'border-white/10 bg-black/40 hover:border-white/20'
+                }`}
+              >
+                {done ? (
+                  <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                ) : (
+                  <Square className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <div className="text-xs font-bold text-white uppercase">{item.title}</div>
+                  <div className="text-[11px] text-zinc-400 mt-0.5">{item.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Wingman Map Pool & Format */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-wider">
+            <Layers className="w-4 h-4" /> Official Wingman Map Pool ({maps.length})
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {maps.map((map) => (
+              <div key={map} className="bg-black/60 border border-white/10 rounded-xl p-3 text-center">
+                <div className="text-xs font-heading font-black text-white uppercase">{map}</div>
+                <div className="text-[9px] text-zinc-500 mt-0.5">2v2 Wingman</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider">
+            <Gavel className="w-4 h-4" /> Key Schedule &amp; Match Rules
+          </div>
+          <ul className="space-y-2 text-xs text-zinc-300">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <span><strong>Registration Closes:</strong> January 25, 2027 at 11:59 PM GMT+5.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <span><strong>Bracket Format:</strong> Single Elimination (BO1 early rounds, BO3 Grand Final).</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <span><strong>Server Location:</strong> Dubai (DXB) — 128-tick / CSTV demo recording enabled.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <span><strong>Audit Policy:</strong> All registrations, withdrawals, and admin approvals are permanently logged.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {/* BO1 & BO3 Veto Sequence */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-2">
+          <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">BO1 Map Veto (6-Map Pool)</h4>
+          <ol className="text-xs space-y-1.5 text-zinc-300 list-decimal list-inside">
+            <li>Higher Seed chooses Team A or Team B.</li>
+            <li>Team A bans 1 map → Team B bans 1 map.</li>
+            <li>Team A bans 1 map → Team B bans 1 map.</li>
+            <li>Team A bans 1 map → <strong className="text-white">Remaining map is played</strong>.</li>
+            <li>Team B chooses starting side (CT / T).</li>
+          </ol>
+        </div>
+
+        <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-2">
+          <h4 className="text-xs font-bold text-pink-400 uppercase tracking-wider">BO3 Grand Final Veto</h4>
+          <ol className="text-xs space-y-1.5 text-zinc-300 list-decimal list-inside">
+            <li>Team A bans 1 map → Team B bans 1 map.</li>
+            <li><strong className="text-white">Team A picks Map 1</strong> (Team B picks side).</li>
+            <li><strong className="text-white">Team B picks Map 2</strong> (Team A picks side).</li>
+            <li>Team A bans 1 map → <strong className="text-white">Remaining map is Decider</strong>.</li>
+          </ol>
+        </div>
+      </div>
+
+      {/* Disconnections, Tech Pause & Prize Payout Terms */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="glass-panel border border-white/10 rounded-2xl p-5 bg-black/40 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-rose-400 uppercase tracking-wider">
+            <AlertTriangle className="w-4 h-4" /> Disconnections, Pauses &amp; Forfeits
+          </div>
+          <ul className="space-y-1.5 text-xs text-zinc-300">
+            <li>• <strong>No-Show Forfeit:</strong> 15 minutes past scheduled match time without full duo ready.</li>
+            <li>• <strong>Technical Pauses:</strong> Up to 2 × 3-minute pauses per team per map.</li>
+            <li>• <strong>Server Crash:</strong> Match resumes from last completed round via backup restore.</li>
+          </ul>
+        </div>
+
+        <div className="glass-panel border border-amber-500/30 rounded-2xl p-5 bg-amber-500/5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider">
+            <Award className="w-4 h-4" /> Prize Pool &amp; Payout Terms ($600 USD)
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-xl border border-amber-500/30 bg-black/50 p-2.5">
+              <div className="text-[9px] text-amber-400 font-bold uppercase">1st Place</div>
+              <div className="text-base font-black text-white">$420 USD</div>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/50 p-2.5">
+              <div className="text-[9px] text-zinc-400 font-bold uppercase">2nd Place</div>
+              <div className="text-base font-black text-white">$180 USD</div>
+            </div>
+          </div>
+          <p className="text-[11px] text-zinc-400">
+            Payouts processed within 7 days of the Grand Final after final FluxAC &amp; CSTV demo review.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const RulebookTab = ({ tournament }) => {
+  if (tournament?.slug === 'pp2-wingman-1') {
+    return <WingmanRulebook tournament={tournament} />;
+  }
   const [activeSection, setActiveSection] = useState('veto');
   const [checkedRules, setCheckedRules] = useState({});
 

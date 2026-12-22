@@ -1,5 +1,360 @@
-import { AlertOctagon, Layers, RefreshCw, Lock, Hourglass, Shield, Sparkles, User, ChevronRight, Download, ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertOctagon, Layers, RefreshCw, Lock, Hourglass, Shield, Sparkles, User, ChevronRight, Download, ArrowUpDown, ChevronDown, ChevronUp, Search, Users } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
+import { getSupabase } from '../../services/api/adapters/SupabaseRepository';
+
+const WingmanTeamsDirectory = ({ tournament, onRegisterClick }) => {
+  const { user } = useAuth();
+  const [regs, setRegs] = useState([]);
+  const [rosterCounts, setRosterCounts] = useState({});
+  const [tournamentUuid, setTournamentUuid] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  useEffect(() => {
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    const sb = getSupabase();
+    if (!sb) return;
+    sb.from('profiles')
+      .select('role, clearance_level')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const role = String(data?.role || '').toLowerCase();
+        const clearance = Number(data?.clearance_level || 0);
+        setIsAdmin(['admin', 'super_admin', 'moderator', 'ops', 'staff'].includes(role) || clearance >= 3);
+      });
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    let channel = null;
+    const sb = getSupabase();
+    if (!sb) {
+      setLoading(false);
+      return;
+    }
+
+    const loadTeams = async (tournamentId) => {
+      try {
+        const { data } = await sb
+          .from('tournament_registrations')
+          .select('id, team_id, status, created_at, teams(id, name, tag, logo_url, primary_color, region, country)')
+          .eq('tournament_id', tournamentId)
+          .order('created_at', { ascending: true });
+        const list = (data || []).filter((r) => r.teams);
+        if (active) setRegs(list);
+
+        const teamIds = list.map((r) => r.team_id).filter(Boolean);
+        if (teamIds.length > 0) {
+          const { data: mems } = await sb
+            .from('team_members')
+            .select('team_id, role')
+            .in('team_id', teamIds);
+          const counts = {};
+          (mems || []).forEach((m) => {
+            if (!counts[m.team_id]) counts[m.team_id] = { starters: 0, subs: 0 };
+            if (m.role === 'substitute') counts[m.team_id].subs++;
+            else counts[m.team_id].starters++;
+          });
+          if (active) setRosterCounts(counts);
+        }
+      } catch {
+        // Non-blocking
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    const init = async () => {
+      try {
+        const { data: tRow } = await sb
+          .from('tournaments')
+          .select('id')
+          .eq('slug', tournament.slug)
+          .maybeSingle();
+        if (!tRow?.id || !active) {
+          setLoading(false);
+          return;
+        }
+        setTournamentUuid(tRow.id);
+        await loadTeams(tRow.id);
+
+        channel = sb
+          .channel(`teams-dir-${tRow.id}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'tournament_registrations', filter: `tournament_id=eq.${tRow.id}` },
+            () => loadTeams(tRow.id)
+          )
+          .subscribe();
+      } catch {
+        if (active) setLoading(false);
+      }
+    };
+
+    init();
+    return () => {
+      active = false;
+      if (channel) sb.removeChannel(channel);
+    };
+  }, [tournament.slug]);
+
+  const maxTeams = tournament?.maxTeams || 32;
+  const requiredStarters = tournament?.playersPerTeam || 2;
+  const approvedCount = regs.filter((r) => ['approved', 'verified', 'confirmed', 'roster_locked'].includes((r.status || '').toLowerCase())).length;
+  const pendingCount = regs.filter((r) => ['pending', 'waitlist'].includes((r.status || '').toLowerCase())).length;
+
+  const handleAdminStatusChange = async (reg, newStatus) => {
+    if (!isAdmin || !tournamentUuid) return;
+    let reason = '';
+    if (newStatus === 'rejected' || newStatus === 'waitlist') {
+      const input = window.prompt(`Optional reason for marking ${reg.teams.name} as ${newStatus.toUpperCase()}:`);
+      if (input === null) return;
+      reason = input.trim();
+    }
+
+    setUpdatingId(reg.id);
+    try {
+      const sb = getSupabase();
+      const prevStatus = reg.status || 'pending';
+      const { error } = await sb
+        .from('tournament_registrations')
+        .update({ status: newStatus })
+        .eq('id', reg.id);
+      if (error) throw error;
+
+      if (reason) {
+        await sb.from('tournament_audit_logs').insert({
+          tournament_id: tournamentUuid,
+          team_id: reg.team_id,
+          actor_id: user?.id || null,
+          action: `ADMIN_${newStatus.toUpperCase()}_NOTE`,
+          details: { team_name: reg.teams.name, from: prevStatus, to: newStatus, reason },
+        });
+      }
+
+      setRegs((prev) => prev.map((r) => (r.id === reg.id ? { ...r, status: newStatus } : r)));
+      toast.success(`${reg.teams.name} marked ${newStatus.toUpperCase()}`);
+    } catch {
+      toast.error('Could not update team status. Check admin permissions.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleExportWingmanCSV = () => {
+    if (regs.length === 0) return;
+    const header = 'Seed,Tag,Team Name,Region,Status,Starters,Subs,Registered At\n';
+    const rows = regs.map((r, i) => {
+      const c = rosterCounts[r.team_id] || { starters: 0, subs: 0 };
+      return `${i + 1},"${r.teams.tag || ''}","${r.teams.name}","${r.teams.region || ''}","${r.status || 'pending'}",${c.starters},${c.subs},"${r.created_at || ''}"`;
+    });
+    const uri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(header + rows.join('\n'));
+    const a = document.createElement('a');
+    a.href = uri;
+    a.download = `${tournament?.slug || 'pp2-wingman-1'}_teams.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const filtered = regs.filter((r) => {
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (r.teams?.name || '').toLowerCase().includes(q) ||
+      (r.teams?.tag || '').toLowerCase().includes(q) ||
+      (r.teams?.region || '').toLowerCase().includes(q);
+    const s = (r.status || 'pending').toUpperCase();
+    const matchesStatus =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'APPROVED' && ['APPROVED', 'VERIFIED', 'CONFIRMED', 'ROSTER_LOCKED'].includes(s)) ||
+      (statusFilter === 'PENDING' && ['PENDING', 'WAITLIST'].includes(s));
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto font-mono space-y-6">
+      <div className="glass-panel p-6 border-l-4 border-l-cyan-400 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 uppercase tracking-widest mb-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            LIVE REGISTERED DUOS
+          </div>
+          <h2 className="text-2xl font-heading font-black text-white uppercase tracking-wider">
+            {tournament?.name || 'Double Trouble — Wingman I (2027)'}
+          </h2>
+          <p className="text-xs text-zinc-400 mt-1">
+            Synced directly from Supabase — updates in real time as teams register.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="bg-black/60 border border-white/10 px-4 py-2 rounded-xl text-center">
+            <div className="text-[9px] text-zinc-500 uppercase font-bold">TOTAL</div>
+            <div className="text-lg font-black text-white">{regs.length} / {maxTeams}</div>
+          </div>
+          <div className="bg-black/60 border border-emerald-500/30 px-4 py-2 rounded-xl text-center">
+            <div className="text-[9px] text-emerald-400 uppercase font-bold">APPROVED</div>
+            <div className="text-lg font-black text-emerald-300">{approvedCount}</div>
+          </div>
+          <div className="bg-black/60 border border-amber-500/30 px-4 py-2 rounded-xl text-center">
+            <div className="text-[9px] text-amber-400 uppercase font-bold">PENDING</div>
+            <div className="text-lg font-black text-amber-300">{pendingCount}</div>
+          </div>
+          {regs.length > 0 && (
+            <button
+              onClick={handleExportWingmanCSV}
+              className="bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase px-3 py-2.5 rounded-xl flex items-center gap-1.5 transition"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search team name, tag, or region..."
+            className="w-full bg-black/60 border border-white/10 focus:border-cyan-400/50 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 outline-none"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          {['ALL', 'APPROVED', 'PENDING'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setStatusFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition ${
+                statusFilter === tab
+                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-300'
+                  : 'bg-black/40 border-white/10 text-zinc-400 hover:text-white'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Grid / Empty State */}
+      {loading ? (
+        <div className="glass-panel p-10 text-center text-xs text-zinc-400 border border-white/10 rounded-2xl">
+          Loading registered duos...
+        </div>
+      ) : regs.length === 0 ? (
+        <div className="glass-panel p-12 text-center border border-white/10 rounded-2xl bg-black/40 space-y-4">
+          <Users className="w-10 h-10 text-cyan-400 mx-auto" />
+          <h3 className="text-lg font-heading font-black text-white uppercase">No Squads Registered Yet</h3>
+          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            Be the first duo to claim a slot in <span className="text-white font-bold">{tournament?.name}</span> ({maxTeams} total slots).
+          </p>
+          <button
+            onClick={() => (onRegisterClick ? onRegisterClick() : window.dispatchEvent(new CustomEvent('pp-switch-tab', { detail: 'register' })))}
+            className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+          >
+            Register Your Duo →
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="glass-panel p-8 text-center text-xs text-zinc-500 border border-white/10 rounded-2xl">
+          No squads match your current search or filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((reg, idx) => {
+            const s = (reg.status || 'pending').toUpperCase();
+            const badgeCls = ['APPROVED', 'VERIFIED', 'CONFIRMED', 'ROSTER_LOCKED'].includes(s)
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+              : ['REJECTED', 'DISQUALIFIED', 'WITHDRAWN'].includes(s)
+                ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-300';
+            const c = rosterCounts[reg.team_id] || { starters: 0, subs: 0 };
+            const rosterOk = c.starters >= requiredStarters;
+            return (
+              <div
+                key={reg.id}
+                className="group glass-panel border border-white/10 hover:border-cyan-400/50 rounded-2xl p-4 space-y-3 transition bg-black/40"
+              >
+                <Link to={`/team/${reg.teams.id}`} className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-[11px] font-black text-zinc-500 w-6 shrink-0">#{idx + 1}</span>
+                    {reg.teams.logo_url ? (
+                      <img src={reg.teams.logo_url} alt={reg.teams.name} className="w-10 h-10 rounded-xl object-cover border border-white/10 shrink-0" />
+                    ) : (
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black text-white border border-white/10 shrink-0"
+                        style={{ background: reg.teams.primary_color || '#1e293b' }}
+                      >
+                        {(reg.teams.tag || reg.teams.name || 'T').slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-white truncate group-hover:text-cyan-300 transition">
+                        {reg.teams.tag ? `[${reg.teams.tag}] ` : ''}{reg.teams.name}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-zinc-500 uppercase truncate">
+                        <span>{reg.teams.region || reg.teams.country || 'MENA / SA'}</span>
+                        <span className={rosterOk ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                          {c.starters}/{requiredStarters}{c.subs > 0 ? ` +${c.subs} sub` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border shrink-0 ${badgeCls}`}>
+                    {s}
+                  </span>
+                </Link>
+
+                {isAdmin && (
+                  <div className="pt-2 border-t border-white/5 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={updatingId === reg.id || s === 'APPROVED'}
+                      onClick={() => handleAdminStatusChange(reg, 'approved')}
+                      className="flex-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 py-1 text-[9px] font-bold uppercase text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40 transition"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingId === reg.id || s === 'WAITLIST'}
+                      onClick={() => handleAdminStatusChange(reg, 'waitlist')}
+                      className="flex-1 rounded-lg border border-amber-500/40 bg-amber-500/15 py-1 text-[9px] font-bold uppercase text-amber-300 hover:bg-amber-500/25 disabled:opacity-40 transition"
+                    >
+                      Waitlist
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingId === reg.id || s === 'REJECTED'}
+                      onClick={() => handleAdminStatusChange(reg, 'rejected')}
+                      className="flex-1 rounded-lg border border-rose-500/40 bg-rose-500/15 py-1 text-[9px] font-bold uppercase text-rose-300 hover:bg-rose-500/25 disabled:opacity-40 transition"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const getSeedStyle = (seedName) => {
   const seed = (seedName || '').toString().trim().toUpperCase();
@@ -27,6 +382,9 @@ export const TrackerTab = ({
   slots,
   onRegisterClick
 }) => {
+  if (tournament?.slug === 'pp2-wingman-1') {
+    return <WingmanTeamsDirectory tournament={tournament} onRegisterClick={onRegisterClick} />;
+  }
   const [failedLogos, setFailedLogos] = useState({});
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -65,8 +423,8 @@ export const TrackerTab = ({
       }
     });
 
-    const avgElo = playersWithElo > 0 ? Math.round(totalElo / playersWithElo) : 2183;
-    const avgLvl = playersWithLevel > 0 ? (totalLevel / playersWithLevel).toFixed(1) : '10.0';
+    const avgElo = playersWithElo > 0 ? Math.round(totalElo / playersWithElo) : '—';
+    const avgLvl = playersWithLevel > 0 ? (totalLevel / playersWithLevel).toFixed(1) : '—';
 
     return {
       approved,

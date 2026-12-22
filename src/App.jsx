@@ -13,6 +13,18 @@ import { MatchCenterSpectator } from './match-center/presentation/pages/MatchCen
 import { MatchCenterList } from './match-center/presentation/pages/MatchCenterList';
 
 import { EsportsCommandPalette } from './components/common/EsportsCommandPalette';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './context/AuthContext';
+import { Profile } from './pages/Profile';
+import { PublicPlayerProfile } from './pages/PublicPlayerProfile';
+import { PlayHub } from './pages/PlayHub';
+import { TeamsHub } from './pages/TeamsHub';
+import { TeamDetail } from './pages/TeamDetail';
+import { AdminGuard } from './components/auth/AdminGuard';
+import { AdminOps } from './pages/admin/AdminOps';
+import { AuthPage } from './pages/AuthPage';
+import { AuthNavBar } from './components/layout/AuthNavBar';
+import { AuthGateModal } from './components/modals/AuthGateModal';
 
 function App() {
   const [booting, setBooting] = useState(true);
@@ -38,23 +50,37 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <EsportsCommandPalette isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} />
+    <AuthProvider>
+      <Toaster position="top-center" />
+      <div className="flex flex-col min-h-screen">
+        <AuthNavBar />
+        <AuthGateModal />
+        <EsportsCommandPalette isOpen={isPaletteOpen} onClose={() => setIsPaletteOpen(false)} />
       <main className="flex-grow flex flex-col relative content-wrapper">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/login" element={<AuthPage defaultTab="login" />} />
+          <Route path="/register" element={<AuthPage defaultTab="register" />} />
+          <Route path="/forgot-password" element={<AuthPage defaultTab="forgot" />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/player/:username" element={<PublicPlayerProfile />} />
+          <Route path="/play" element={<PlayHub />} />
+          <Route path="/teams" element={<TeamsHub />} />
+          <Route path="/team/:id" element={<TeamDetail />} />
           <Route path="/register/:tournamentSlug" element={<Register />} />
-          <Route path="/admin/preview/:tournamentSlug" element={<AdminPreview />} />
-          <Route path="/admin/drafts" element={<DraftRegistrations />} />
-          <Route path="/admin/match-center/:matchId" element={<MatchCenterDashboard />} />
+          <Route path="/admin/preview/:tournamentSlug" element={<AdminGuard><AdminPreview /></AdminGuard>} />
+          <Route path="/admin/drafts" element={<AdminGuard><DraftRegistrations /></AdminGuard>} />
+          <Route path="/admin/match-center/:matchId" element={<AdminGuard><MatchCenterDashboard /></AdminGuard>} />
           <Route path="/match-center/:matchId" element={<MatchCenterSpectator />} />
           <Route path="/match-center" element={<MatchCenterList />} />
-          <Route path="/admin/match-center" element={<MatchCenterList isAdmin={true} />} />
+          <Route path="/admin/match-center" element={<AdminGuard><MatchCenterList isAdmin={true} /></AdminGuard>} />
+          <Route path="/admin/ops" element={<AdminGuard><AdminOps /></AdminGuard>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </AuthProvider>
   );
 }
 

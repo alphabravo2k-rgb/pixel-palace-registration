@@ -53,6 +53,15 @@ export const Register = () => {
   });
 
   useEffect(() => {
+    if (tournament?.name) {
+      document.title = `${tournament.name} | Pixel Palace 2.0`;
+    }
+    return () => {
+      document.title = 'Pixel Palace 2.0';
+    };
+  }, [tournament?.name]);
+
+  useEffect(() => {
     // Only update hash if current hash doesn't already start with active tab or match ID to prevent blowing away sub-paths like /maps or /scoreboard
     const currentHash = window.location.hash.replace('#', '');
     if (selectedMatchId) {
@@ -155,7 +164,7 @@ export const Register = () => {
 
         if (!active) return;
         setSlots(liveSlots);
-        
+
         // Merge settings from slots backend DTO into local tournament object
         if (liveSlots?.settings) {
           tournament.name = liveSlots.settings.tournament_name || tournament.name;
@@ -229,9 +238,9 @@ export const Register = () => {
 
     const timer = setInterval(() => {
       const calibratedNow = Date.now() + timeOffsetRef.current;
-      
-      const isRegistrationClosed = slots?.registration 
-        ? !slots.registration.isAcceptingRegistrations 
+
+      const isRegistrationClosed = slots?.registration
+        ? !slots.registration.isAcceptingRegistrations
         : (deadline ? calibratedNow >= deadline : false);
 
       let targetTime = deadline;
@@ -345,7 +354,7 @@ export const Register = () => {
                   {activeTeam.teamName} <span className="text-yellow-500">[{activeTeam.teamTag}]</span>
                 </h2>
                 <p className="text-zinc-500 font-body text-xs uppercase mt-2 tracking-widest font-bold">
-                  WELCOME BACK COMMANDER // ACTIVE PROTOCOL CC2
+                  WELCOME BACK COMMANDER // {tournament.id === 'pp2-wingman-1' ? 'DOUBLE TROUBLE · PP 2.0' : 'ACTIVE PROTOCOL CC2'}
                 </p>
               </div>
             </div>
@@ -391,7 +400,7 @@ export const Register = () => {
             <div>
               <strong className="text-white uppercase tracking-wider font-bold">Write Your Legacy</strong>
               <p className="mt-1">
-                Your squad is booked to compete on the Official CS2 Competitive Map Pool. Review your tactical strategies, coordinate voice channels, and ensure Akros Anti-Cheat is fully verified for all teammates. The community cup awaits.
+                Your squad is booked to compete in {tournament.name}. Review your tactical strategies, coordinate Discord voice channels, and ensure Akros Anti-Cheat is ready for all teammates.
               </p>
             </div>
           </div>
@@ -430,7 +439,7 @@ export const Register = () => {
 
   return (
     <>
-      {activeTab === 'register' && showForm && !isRulesAccepted && !isArchived && (
+      {false && activeTab === 'register' && showForm && !isRulesAccepted && !isArchived && (
         <DiscordGate tournament={tournament} onAccept={() => setIsRulesAccepted(true)} />
       )}
       {selectedTeam && <TeamProfileModal team={selectedTeam} isOpen={!!selectedTeam} onClose={() => setSelectedTeam(null)} onSelectPlayer={setSelectedPlayer} />}
@@ -442,43 +451,13 @@ export const Register = () => {
         <div className="app-bg-scanlines" />
 
         <div className="relative z-10 w-full max-w-7xl mx-auto px-4 py-6 md:py-8 flex-grow">
-          
-          {/* Top Bar Header */}
-          <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-8 font-mono text-[10px] text-zinc-400">
-            <Link to="/" className="group flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-neon-cyan/50 px-3.5 py-1.5 rounded transition-all duration-300">
-              <ChevronLeft className="w-3.5 h-3.5 text-zinc-400 group-hover:text-neon-cyan transition-colors" />
-              <span className="text-white font-bold tracking-widest group-hover:text-neon-cyan uppercase">BACK TO HUB</span>
-            </Link>
-
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
-              <span className="text-emerald-400 font-bold uppercase tracking-widest">OFFICIAL TOURNAMENT PORTAL // ONLINE</span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => {
-                  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
-                }}
-                className="bg-white/5 hover:bg-white/10 border border-white/10 hover:border-neon-cyan/50 text-zinc-300 hover:text-white px-2.5 py-1 rounded text-[10px] font-mono font-bold flex items-center gap-1.5 transition cursor-pointer"
-                title="Open Global Esports Command Search"
-              >
-                <span className="hidden sm:inline">SEARCH</span>
-                <kbd className="bg-zinc-900 text-neon-cyan px-1.5 py-0.5 rounded text-[9px] border border-white/10 font-mono">CTRL + K</kbd>
-              </button>
-              <span className="text-zinc-500 hidden md:inline">REGION: SOUTH ASIA / MENA</span>
-              <span className="bg-neon-pink/15 text-neon-pink border border-neon-pink/30 px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                CS2 PRO DIVISION
-              </span>
-            </div>
-          </div>
 
           <header className="text-center mb-10 flex flex-col items-center relative">
             {/* Brand Logo & Glow */}
             <Link to="/" className="relative group block cursor-pointer mb-3">
               <div className="absolute inset-0 bg-neon-pink/20 blur-[50px] rounded-full scale-125 opacity-50 group-hover:opacity-90 transition-opacity duration-700 animate-pulse-fast" />
               <img
-                src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png"
+                src={tournament.id === 'pp2-wingman-1' ? '/pixel-palace-2-logo.png' : 'https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png'}
                 alt="Pixel Palace Official Emblem"
                 className="w-24 h-24 md:w-32 md:h-32 object-contain relative z-20 transition-all duration-500 hover:scale-105"
               />
@@ -486,26 +465,31 @@ export const Register = () => {
 
             {/* Official Tournament Title */}
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white italic tracking-tight font-heading leading-tight uppercase drop-shadow-2xl">
-              PIXEL PALACE <br />
+              {tournament.id === 'pp2-wingman-1' ? 'PIXEL PALACE 2.0' : 'PIXEL PALACE'} <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-pink via-white to-neon-cyan inline-block tracking-tighter">
                 {tournament.name.replace('Pixel Palace ', '')}
               </span>
             </h1>
+            {tournament.slogan && (
+              <p className="mt-1.5 text-sm sm:text-base font-heading font-bold uppercase tracking-[0.25em] text-neon-cyan drop-shadow-[0_0_10px_rgba(0,240,255,0.4)]">
+                {tournament.slogan}
+              </p>
+            )}
 
             {/* Regional Timezones & Date Info */}
             <div className="flex flex-col items-center justify-center my-4 font-mono">
               <div className="text-neon-cyan font-heading text-sm sm:text-base md:text-lg tracking-[0.2em] font-black drop-shadow-[0_0_12px_rgba(0,240,255,0.6)] uppercase">
-                8PM PAKISTAN &nbsp;|&nbsp; 8:30PM INDIA &nbsp;|&nbsp; 7PM UAE
+                {tournament.displayTime || '8PM PAKISTAN | 8:30PM INDIA | 7PM UAE'}
               </div>
               <div className="flex items-center gap-4 w-full max-w-md my-1.5">
                 <div className="h-[1px] bg-white/20 flex-grow" />
                 <div className="font-heading text-lg sm:text-2xl text-white italic tracking-wider font-bold whitespace-nowrap px-3">
-                  July 31 – August 03
+                  {tournament.displayDate || 'July 31 – August 03'}
                 </div>
                 <div className="h-[1px] bg-white/20 flex-grow" />
               </div>
               <div className="text-zinc-500 font-body text-[11px] font-bold tracking-[0.6em] uppercase">
-                2 0 2 6
+                {(tournament.displayYear || '2026').split('').join(' ')}
               </div>
             </div>
 
@@ -522,33 +506,48 @@ export const Register = () => {
                 ) : (
                   <div className="bg-black/50 border border-white/10 p-3 rounded-xl text-center flex flex-col justify-between min-h-[76px]">
                     <p className="text-[9px] text-zinc-400 uppercase tracking-widest font-bold">ROSTER SLOTS</p>
-                    {!slots ? (
-                      <div className="text-neon-cyan font-heading text-xs animate-pulse font-bold">SYNCING...</div>
+                    {tournament.id === 'pp2-wingman-1' ? (
+                      <>
+                        <p className="text-sm font-black text-white font-heading tracking-wider">
+                          0 / {tournament.maxTeams || 32} SQUADS
+                        </p>
+                        <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold">
+                          <span className="text-emerald-400">OPEN: 0/{tournament.openSlots || 32}</span>
+                        </div>
+                      </>
                     ) : (
-                      <p className="text-sm font-black text-white font-heading tracking-wider">
-                        {(slots.openConfirmed || 26) + (slots.inviteConfirmed || 4)} / 32 SQUADS
-                      </p>
+                      <>
+                        {!slots ? (
+                          <div className="text-neon-cyan font-heading text-xs animate-pulse font-bold">SYNCING...</div>
+                        ) : (
+                          <p className="text-sm font-black text-white font-heading tracking-wider">
+                            {(slots.openConfirmed || 26) + (slots.inviteConfirmed || 4)} / 32 SQUADS
+                          </p>
+                        )}
+                        <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold">
+                          <span className="text-emerald-400">OPEN: {slots?.openConfirmed || 26}/26</span>
+                          <span className="text-zinc-600">•</span>
+                          <span className="text-neon-cyan">INVITE: {slots?.inviteConfirmed || 4}/6</span>
+                        </div>
+                      </>
                     )}
-                    <div className="flex items-center justify-center gap-1.5 text-[9px] font-bold">
-                      <span className="text-emerald-400">OPEN: {slots?.openConfirmed || 26}/26</span>
-                      <span className="text-zinc-600">•</span>
-                      <span className="text-neon-cyan">INVITE: {slots?.inviteConfirmed || 4}/6</span>
-                    </div>
                   </div>
                 )}
 
                 <div className="bg-black/50 border border-white/10 p-3 rounded-xl text-center flex flex-col justify-between min-h-[76px]">
                   <p className="text-[9px] text-zinc-400 uppercase tracking-widest font-bold">PRIZE POOL</p>
                   <p className="text-sm font-black text-white font-heading tracking-wider">
-                    $2,750 USD
+                    {tournament.id === 'pp2-wingman-1' ? '$600 USD' : '$2,750 USD'}
                   </p>
-                  <span className="text-[9px] text-zinc-400 font-bold uppercase">1ST: $2,000 | 2ND: $750</span>
+                  <span className="text-[9px] text-zinc-400 font-bold uppercase">
+                    {tournament.prizePool || '1ST: $2,000 | 2ND: $750'}
+                  </span>
                 </div>
 
                 <div className="bg-black/50 border border-white/10 p-3 rounded-xl text-center flex flex-col justify-between min-h-[76px]">
                   <p className="text-[9px] text-zinc-400 uppercase tracking-widest font-bold">MATCH FORMAT</p>
                   <p className="text-sm font-black text-neon-pink font-heading tracking-wider">
-                    5v5 COMPETITIVE
+                    {(tournament.format || '5v5').toUpperCase()} {(tournament.gameMode || 'CS2 Competitive').replace(/^CS2\s+/i, '').toUpperCase()}
                   </p>
                   <span className="text-[9px] text-zinc-500 font-bold uppercase">MR12 • BO1 & BO3</span>
                 </div>
@@ -556,9 +555,11 @@ export const Register = () => {
                 <div className="bg-black/50 border border-white/10 p-3 rounded-xl text-center flex flex-col justify-between min-h-[76px]">
                   <p className="text-[9px] text-zinc-400 uppercase tracking-widest font-bold">ANTI-CHEAT</p>
                   <p className="text-xs text-emerald-400 font-bold tracking-wider flex items-center justify-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> AKROS CLIENT
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> {(tournament.antiCheat || 'FLUXAC').toUpperCase()} CLIENT
                   </p>
-                  <span className="text-[9px] text-zinc-500 font-bold uppercase">VERIFIED v3.2</span>
+                  <span className="text-[9px] text-zinc-500 font-bold uppercase">
+                    {tournament.id === 'pp2-wingman-1' ? 'REQUIRED' : 'VERIFIED v3.2'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -566,7 +567,7 @@ export const Register = () => {
             {/* Social Action Strip */}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3 w-full max-w-2xl font-mono text-xs">
               <a
-                href="https://discord.com/invite/pixelpalacee"
+                href="https://discord.gg/pxpl"
                 target="_blank"
                 rel="noreferrer"
                 onMouseEnter={playHover}
@@ -666,11 +667,10 @@ export const Register = () => {
                 <button
                   onMouseEnter={playHover}
                   onClick={() => { playClick(); setActiveTab('ops'); }}
-                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                    activeTab === 'ops' 
-                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'ops'
+                    ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                    }`}
                 >
                   <span>OPS CENTER</span>
                   <span className="bg-neon-pink text-white text-[8px] px-1.5 py-0.5 rounded font-mono font-bold animate-pulse">LIVE</span>
@@ -679,11 +679,10 @@ export const Register = () => {
                 <button
                   onMouseEnter={playHover}
                   onClick={() => { playClick(); setActiveTab('leaderboard'); }}
-                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                    activeTab === 'leaderboard' 
-                      ? 'bg-amber-500/20 border border-amber-500/50 text-amber-400 font-bold shadow-[0_0_12px_rgba(245,158,11,0.3)]' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'leaderboard'
+                    ? 'bg-amber-500/20 border border-amber-500/50 text-amber-400 font-bold shadow-[0_0_12px_rgba(245,158,11,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                    }`}
                 >
                   <span>Leaderboard</span>
                   <span className="bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[8px] px-1.5 py-0.5 rounded font-mono font-bold">HLTV 2.0</span>
@@ -698,13 +697,12 @@ export const Register = () => {
                         setActiveTab('register');
                       }
                     }}
-                    className={`px-3 py-2 rounded transition-all whitespace-nowrap ${
-                      activeTab === 'register' 
-                        ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                        : (!isRegistrationAccepting && !activeTeam) 
-                          ? 'text-white/20 cursor-not-allowed line-through' 
-                          : 'text-zinc-400 hover:text-white'
-                    }`}
+                    className={`px-3 py-2 rounded transition-all whitespace-nowrap ${activeTab === 'register'
+                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                      : (!isRegistrationAccepting && !activeTeam)
+                        ? 'text-white/20 cursor-not-allowed line-through'
+                        : 'text-zinc-400 hover:text-white'
+                      }`}
                   >
                     {activeTeam ? 'Roster Portal' : isRegistrationAccepting ? 'Register Team' : 'Register (Closed)'}
                   </button>
@@ -713,11 +711,10 @@ export const Register = () => {
                   <button
                     onMouseEnter={playHover}
                     onClick={() => { playClick(); setActiveTab('track'); }}
-                    className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                      activeTab === 'track' 
-                        ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
+                    className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'track'
+                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                      : 'text-zinc-400 hover:text-white'
+                      }`}
                   >
                     <span>Team Tracker</span>
                   </button>
@@ -725,22 +722,20 @@ export const Register = () => {
                 <button
                   onMouseEnter={playHover}
                   onClick={() => { playClick(); setActiveTab('teams'); }}
-                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                    activeTab === 'teams' 
-                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'teams'
+                    ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                    }`}
                 >
                   <span>{isArchived ? 'All Teams' : 'Registered Teams'}</span>
                 </button>
                 <button
                   onMouseEnter={playHover}
                   onClick={() => { playClick(); setActiveTab('rules'); }}
-                  className={`px-3 py-2 rounded transition-all whitespace-nowrap ${
-                    activeTab === 'rules' 
-                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-2 rounded transition-all whitespace-nowrap ${activeTab === 'rules'
+                    ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                    }`}
                 >
                   Rulebook
                 </button>
@@ -748,11 +743,10 @@ export const Register = () => {
                   <button
                     onMouseEnter={playHover}
                     onClick={() => { playClick(); setActiveTab('brackets'); }}
-                    className={`px-3 py-2 rounded transition-all whitespace-nowrap ${
-                      activeTab === 'brackets' 
-                        ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
+                    className={`px-3 py-2 rounded transition-all whitespace-nowrap ${activeTab === 'brackets'
+                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                      : 'text-zinc-400 hover:text-white'
+                      }`}
                   >
                     Brackets
                   </button>
@@ -760,11 +754,10 @@ export const Register = () => {
                 <button
                   onMouseEnter={playHover}
                   onClick={() => { playClick(); setActiveTab('match-center'); }}
-                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${
-                    activeTab === 'match-center' 
-                      ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]' 
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-2 rounded transition-all whitespace-nowrap flex items-center gap-1.5 ${activeTab === 'match-center'
+                    ? 'bg-neon-cyan/20 border border-neon-cyan/50 text-neon-cyan font-bold shadow-[0_0_12px_rgba(0,240,255,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                    }`}
                 >
                   <span>Match Center</span>
                   <span className="bg-indigo-500/20 border border-indigo-500/40 text-indigo-400 text-[8px] px-1.5 py-0.5 rounded font-mono font-bold font-mono">STATS</span>
@@ -788,52 +781,52 @@ export const Register = () => {
             )}
 
             {activeTab === 'leaderboard' && (
-              <LeaderboardTab />
+              <LeaderboardTab tournament={tournament} />
             )}
 
             {activeTab === 'register' && (
-               activeTeam && !showForm ? (
-                 renderCommandDeck()
-               ) : (
-                 <RegistrationTab
-                   tournament={tournament}
-                   slots={slots}
-                   timeLeft={timeLeft}
-                   failedMapImages={failedMapImages}
-                   handleMapImgError={handleMapImgError}
-                 />
-               )
-             )}
+              activeTeam && !showForm ? (
+                renderCommandDeck()
+              ) : (
+                <RegistrationTab
+                  tournament={tournament}
+                  slots={slots}
+                  timeLeft={timeLeft}
+                  failedMapImages={failedMapImages}
+                  handleMapImgError={handleMapImgError}
+                />
+              )
+            )}
 
-             {activeTab === 'track' && (
-               <TrackTab
-                 tournament={tournament}
-                 playHover={playHover}
-                 playClick={playClick}
-                 onSelectPlayer={setSelectedPlayer}
-               />
-             )}
+            {activeTab === 'track' && (
+              <TrackTab
+                tournament={tournament}
+                playHover={playHover}
+                playClick={playClick}
+                onSelectPlayer={setSelectedPlayer}
+              />
+            )}
 
-             {(activeTab === 'tracker' || activeTab === 'teams') && (
-               <TrackerTab
-                 isArchived={isArchived}
-                 handleManualRefresh={handleManualRefresh}
-                 isRefreshing={isRefreshing}
-                 teams={teams}
-                 playHover={playHover}
-                 playClick={playClick}
-                 setSelectedTeam={setSelectedTeam}
-                 tournament={tournament}
-                 slots={slots}
-                 onRegisterClick={slots?.registration?.isAcceptingRegistrations ? () => setActiveTab('register') : null}
-               />
-             )}
+            {(activeTab === 'tracker' || activeTab === 'teams') && (
+              <TrackerTab
+                isArchived={isArchived}
+                handleManualRefresh={handleManualRefresh}
+                isRefreshing={isRefreshing}
+                teams={teams}
+                playHover={playHover}
+                playClick={playClick}
+                setSelectedTeam={setSelectedTeam}
+                tournament={tournament}
+                slots={slots}
+                onRegisterClick={slots?.registration?.isAcceptingRegistrations ? () => setActiveTab('register') : null}
+              />
+            )}
 
-             {activeTab === 'rules' && (
-               <RulebookTab tournament={tournament} />
-             )}
+            {activeTab === 'rules' && (
+              <RulebookTab tournament={tournament} />
+            )}
 
-             {activeTab === 'brackets' && (
+            {activeTab === 'brackets' && (
               <BracketsTab
                 bracketData={bracketData}
                 tournament={tournament}
@@ -844,12 +837,108 @@ export const Register = () => {
             )}
 
             {activeTab === 'match-center' && (
-              <div className="max-w-7xl mx-auto bg-[#080b18]/95 border border-white/10 p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[0_0_60px_rgba(0,0,0,0.9)] backdrop-blur-md animate-in fade-in duration-300">
-                <MatchCenterList onSelectMatch={(id) => {
-                  setSelectedMatchId(id);
-                  window.location.hash = `match-${id}`;
-                }} />
-              </div>
+              tournament?.slug === 'pp2-wingman-1' ? (
+                <div className="max-w-5xl mx-auto rounded-2xl border border-white/10 bg-[#080b18]/95 p-6 sm:p-10 font-mono space-y-6 shadow-[0_0_60px_rgba(0,0,0,0.9)]">
+                  <div className="text-center space-y-3">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center">
+                      <Tv className="w-8 h-8 text-cyan-400" />
+                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">
+                      {tournament?.name || 'Double Trouble — Wingman I (2027)'}
+                    </div>
+                    <h2 className="text-2xl font-heading font-black text-white uppercase tracking-wider">
+                      Match Center Opens Jan 29, 2027
+                    </h2>
+                    <p className="text-xs text-zinc-400 max-w-lg mx-auto leading-relaxed">
+                      Live 128-tick match scores, GOTV/CSTV demos, map vetoes, and official Twitch streams will appear here once matches kick off.
+                    </p>
+                  </div>
+
+                  {/* Schedule Preview */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { day: 'Day 1 • Jan 29', rounds: 'Round of 32 & Round of 16', time: '6PM PKT | 6:30PM IST | 5PM GST' },
+                      { day: 'Day 2 • Jan 30', rounds: 'Quarter Finals & Semi Finals', time: '6PM PKT | 6:30PM IST | 5PM GST' },
+                      { day: 'Day 3 • Jan 31', rounds: 'Grand Final (BO3)', time: '6PM PKT | 6:30PM IST | 5PM GST' },
+                    ].map((s) => (
+                      <div key={s.day} className="rounded-xl border border-white/10 bg-black/40 p-4 text-center space-y-1">
+                        <div className="text-[10px] font-bold uppercase text-cyan-400">{s.day}</div>
+                        <div className="text-xs font-black text-white uppercase">{s.rounds}</div>
+                        <div className="text-[10px] text-zinc-500">{s.time}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Server & Anti-Cheat Readiness Bar */}
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 text-xs text-emerald-300 font-bold">
+                      <ShieldCheck className="w-5 h-5 shrink-0" />
+                      <span>Dubai (DXB) 128-Tick Servers • FluxAC Mandatory</span>
+                    </div>
+                    <a
+                      href={tournament?.antiCheatUrl || 'https://ac.fluxcs.app/download/fluxac.exe'}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200 hover:bg-emerald-500/30 transition text-center"
+                    >
+                      Download FluxAC
+                    </a>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center justify-center gap-3 flex-wrap pt-1">
+                    <button
+                      onClick={() => setActiveTab('register')}
+                      className="rounded-xl bg-cyan-400 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-black hover:brightness-110 transition"
+                    >
+                      Register Team →
+                    </button>
+                    <a
+                      href={tournament?.twitch || 'https://www.twitch.tv/pXpLgg'}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-xl border border-purple-500/40 bg-purple-500/15 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-purple-300 hover:bg-purple-500/25 transition"
+                    >
+                      Official Twitch Stream
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ics = [
+                          'BEGIN:VCALENDAR',
+                          'VERSION:2.0',
+                          'PRODID:-//Pixel Palace 2.0//Double Trouble//EN',
+                          'BEGIN:VEVENT',
+                          'DTSTART:20270129T130000Z',
+                          'DTEND:20270131T185900Z',
+                          'SUMMARY:Double Trouble — Wingman I (2027)',
+                          'DESCRIPTION:Pixel Palace 2.0 CS2 Wingman Tournament ($600 USD). Discord: https://discord.gg/pxpl',
+                          'URL:https://discord.gg/pxpl',
+                          'END:VEVENT',
+                          'END:VCALENDAR',
+                        ].join('\r\n');
+                        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'double-trouble-wingman-2027.ics';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/10 transition"
+                    >
+                      Add to Calendar (.ics)
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="max-w-7xl mx-auto bg-[#080b18]/95 border border-white/10 p-6 rounded-2xl max-h-[85vh] overflow-y-auto custom-scrollbar shadow-[0_0_60px_rgba(0,0,0,0.9)] backdrop-blur-md animate-in fade-in duration-300">
+                  <MatchCenterList onSelectMatch={(id) => {
+                    setSelectedMatchId(id);
+                    window.location.hash = `match-${id}`;
+                  }} />
+                </div>
+              )
             )}
 
             {activeTab === 'results' && (

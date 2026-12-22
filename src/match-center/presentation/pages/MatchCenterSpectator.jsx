@@ -592,32 +592,21 @@ export function MatchCenterSpectator({ matchIdProp, onClose }) {
         style={{ background: 'rgba(7,10,20,0.95)', backdropFilter: 'blur(12px)' }}
       >
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="relative flex items-center justify-center">
-              <div className="absolute inset-0 bg-neon-pink/30 blur-md rounded-full animate-pulse" />
-              <img
-                src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png"
-                alt="Pixel Palace Official Logo"
-                className="h-9 object-contain relative z-10"
-              />
-            </div>
-          </div>
-          <span className="text-zinc-700">|</span>
-          <span className="text-neon-cyan text-xs font-mono tracking-wider uppercase font-bold bg-neon-cyan/10 border border-neon-cyan/30 px-2 py-0.5 rounded">
+          <span className="text-neon-cyan text-xs font-mono tracking-wider uppercase font-bold bg-neon-cyan/10 border border-neon-cyan/30 px-2.5 py-1 rounded-lg">
             Match #{match.id}
           </span>
-        </div>
-        <div className="flex items-center gap-2">
           <PhaseBadge phase={phase} />
+        </div>
+        <div className="flex items-center flex-wrap gap-2">
           <button
             onClick={() => setIsCheckInOpen(true)}
-            className="text-[11px] font-mono font-bold px-3 py-1.5 rounded transition-all flex items-center gap-1.5 cursor-pointer hover:bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/40"
+            className="text-[11px] font-mono font-black px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer bg-gradient-to-r from-cyan-400 to-emerald-400 text-black hover:brightness-110 shadow-[0_0_14px_rgba(0,240,255,0.25)]"
           >
-            🛡️ CAPTAIN CHECK-IN
+            🛡️ MATCH ROOM
           </button>
           <button
             onClick={() => setIsShareModalOpen(true)}
-            className="text-[11px] font-mono font-bold px-3 py-1.5 rounded transition-all flex items-center gap-1.5 cursor-pointer hover:bg-neon-pink/20 bg-neon-pink/10 border border-neon-pink/40 text-neon-pink shadow-[0_0_12px_rgba(255,0,127,0.2)]"
+            className="text-[11px] font-mono font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer bg-white/5 hover:bg-white/10 border border-white/15 text-white"
           >
             🖼️ SHARE CARD
           </button>
@@ -1269,7 +1258,7 @@ export function MatchCenterSpectator({ matchIdProp, onClose }) {
       {/* Footer */}
       <div className="text-center py-8 border-t" style={{ borderColor: 'rgba(99,102,241,0.08)' }}>
         <p className="text-[10px] font-mono text-slate-700 tracking-widest uppercase">
-          Pixel Palace Tournament Operations System · Enterprise Esports Edition v3.0
+          Pixel Palace 2.0 · Official Match Center
         </p>
       </div>
 
@@ -1360,8 +1349,15 @@ export function MatchCenterSpectator({ matchIdProp, onClose }) {
                 <p className="text-zinc-400 text-[10px]">
                   Rename file to something easy (e.g. <code className="text-purple-300">match1.dem</code>). Open console in CS2 (<code className="text-purple-300">~</code> key) and type:
                 </p>
-                <div className="bg-zinc-950 p-2 rounded text-[11px] text-purple-300 font-bold border border-white/5 font-mono">
-                  playdemo match1
+                <div className="bg-zinc-950 p-2 rounded text-[11px] text-purple-300 font-bold border border-white/5 font-mono flex items-center justify-between gap-2">
+                  <span>playdemo match1</span>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText('playdemo match1')}
+                    className="text-[9px] px-2 py-0.5 rounded bg-purple-500/20 border border-purple-500/40 text-purple-200 hover:bg-purple-500/30 transition"
+                  >
+                    COPY
+                  </button>
                 </div>
               </div>
 
@@ -1370,16 +1366,19 @@ export function MatchCenterSpectator({ matchIdProp, onClose }) {
                 <p className="text-zinc-400 text-[10px]">
                   Copy and paste these console commands in CS2 to hear full team voice audio and chat:
                 </p>
-                <div className="bg-zinc-950 p-2.5 rounded text-[10px] text-emerald-400 font-mono space-y-1 border border-white/5">
-                  <div className="flex items-center justify-between">
-                    <span>tv_listen_voice_indices_h -1</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>tv_listen_voice_indices -1</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>tv_relaytextchat 2</span>
-                  </div>
+                <div className="bg-zinc-950 p-2.5 rounded text-[10px] text-emerald-400 font-mono space-y-1.5 border border-white/5">
+                  {['tv_listen_voice_indices_h -1', 'tv_listen_voice_indices -1', 'tv_relaytextchat 2'].map((cmd) => (
+                    <div key={cmd} className="flex items-center justify-between gap-2">
+                      <span>{cmd}</span>
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard?.writeText(cmd)}
+                        className="text-[9px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition"
+                      >
+                        COPY
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 

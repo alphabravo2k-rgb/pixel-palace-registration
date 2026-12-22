@@ -10,6 +10,7 @@ import { CountUp } from '../components/ui/CountUp';
 import { Magnetic } from '../components/ui/Magnetic';
 import { useAudio } from '../hooks/useAudio';
 import { Link } from 'react-router-dom';
+import { PlayerHomeStrip } from '../components/shared/PlayerHomeStrip';
 
 export const Home = () => {
   const { playHover, playClick } = useAudio();
@@ -144,6 +145,7 @@ export const Home = () => {
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 animate-in fade-in duration-500 relative z-10 font-mono space-y-6">
+      <PlayerHomeStrip />
       
       {/* 🔴 Real-Time Auto-Updating Announcement Marquee Ticker */}
       <div className="w-full bg-black/80 border border-white/15 rounded-xl px-4 py-2 flex items-center justify-between text-xs backdrop-blur-md shadow-[0_0_25px_rgba(255,0,127,0.12)] overflow-hidden">
@@ -161,7 +163,7 @@ export const Home = () => {
           {primaryLive ? (
             <>
               <span className="text-amber-400">⏱️ {primaryLive.name.toUpperCase()} • {countdownText}</span>
-              <span className="text-rose-400">• 🔒 REGISTRATION CLOSED • 32 TEAMS SEEDED</span>
+              <span className="text-emerald-400">• 🟢 REGISTRATION OPEN • {primaryLive.maxTeams || 32} SLOTS</span>
               <span className="text-neon-cyan">• LOCAL TIMEZONE: {playerTimezone}</span>
               <button onClick={() => setIsTwitchOpen(true)} className="text-neon-pink hover:underline cursor-pointer">
                 • 📺 WATCH STREAM LIVE
@@ -170,115 +172,6 @@ export const Home = () => {
           ) : (
             <span>🏆 PIXEL PALACE CS2 TOURNAMENT CIRCUIT • {orgStats.totalEvents} EVENTS • ${orgStats.totalPrize.toLocaleString()} USD DISTRIBUTED</span>
           )}
-        </div>
-      </div>
-
-      {/* 👑 CLEAN BRAND IDENTITY HERO STAGE */}
-      <div className="flex flex-col items-center text-center relative glass-panel p-6 sm:p-8 rounded-2xl border border-white/20 bg-gradient-to-b from-[#180728]/90 via-black/90 to-[#040914] shadow-[0_0_60px_rgba(0,240,255,0.12)] overflow-hidden">
-        
-        {/* Top-Right Corner Badges: Twitch Watch Button & Social Handles */}
-        <div className="absolute top-4 right-4 hidden sm:flex items-center gap-2 z-20">
-          <button
-            onClick={() => setIsTwitchOpen(true)}
-            className="p-1.5 px-2.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 transition-all border border-purple-500/40 flex items-center gap-1.5 text-[9px] font-bold uppercase shadow-[0_0_10px_rgba(168,85,247,0.3)] cursor-pointer"
-          >
-            <Tv className="w-3.5 h-3.5 text-purple-400" />
-            <span>WATCH STREAM</span>
-          </button>
-
-          <a
-            href="https://discord.com/invite/pixelpalacee"
-            target="_blank"
-            rel="noreferrer"
-            title="Official Discord"
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-indigo-500/20 text-zinc-400 hover:text-indigo-300 transition-all border border-white/10 flex items-center gap-1 text-[9px] font-bold uppercase"
-          >
-            <MessageSquare className="w-3 h-3 text-indigo-400" />
-          </a>
-
-          <a
-            href="https://www.instagram.com/pixelpalace.gg"
-            target="_blank"
-            rel="noreferrer"
-            title="Official Instagram"
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-pink-500/20 text-zinc-400 hover:text-pink-300 transition-all border border-white/10 flex items-center gap-1 text-[9px] font-bold uppercase"
-          >
-            <Instagram className="w-3 h-3 text-pink-400" />
-          </a>
-        </div>
-
-        {/* Glow backdrop ambient lighting */}
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 bg-neon-pink/15 blur-[100px] rounded-full pointer-events-none" />
-
-        {/* Official Logo Emblem */}
-        <div className="relative flex items-center justify-center mb-3">
-          <div className="absolute inset-0 bg-neon-cyan/30 blur-2xl rounded-full animate-pulse" />
-          <img 
-            src="https://raw.githubusercontent.com/alphabravo2k-rgb/pixel-palace-registration/1a7d90c43796fd037316bdaf4f3b4de9a485d615/image_4379f9.png" 
-            alt="Pixel Palace Official Logo" 
-            className="w-20 h-20 sm:w-24 sm:h-24 object-contain relative z-10 drop-shadow-[0_0_25px_rgba(0,240,255,0.5)] transition-transform duration-300 hover:scale-105"
-          />
-        </div>
-
-        {/* Title & Tagline */}
-        <div className="glitch-wrapper mb-2">
-          <h1 
-            className="text-3xl sm:text-5xl font-black text-white italic tracking-tighter font-heading uppercase drop-shadow-2xl leading-none glitch"
-            data-text="PIXEL PALACE"
-          >
-            PIXEL PALACE
-          </h1>
-        </div>
-
-        <p className="text-zinc-400 font-body text-xs uppercase tracking-[0.25em] font-bold max-w-lg">
-          The Premier CS2 Tournament Circuit & Community Platform
-        </p>
-
-        {/* Dynamic Org Stats Pills + Real-Time Regional Server Health Bar */}
-        <div className="mt-5 flex flex-wrap justify-center items-center gap-3 sm:gap-6 glass-panel px-5 py-2 rounded-full border-white/15 bg-black/70 backdrop-blur-md shadow-xl">
-          <div className="flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
-            <span className="text-[10px] font-bold font-body tracking-wider text-zinc-300 uppercase">
-              <span className="text-white text-xs mr-1 font-mono"><CountUp end={orgStats.totalEvents} suffix="+" /></span> Events
-            </span>
-          </div>
-          <div className="hidden sm:block w-px h-4 bg-white/15" />
-          <div className="flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-green-400 shrink-0" />
-            <span className="text-[10px] font-bold font-body tracking-wider text-zinc-300 uppercase">
-              <span className="text-white text-xs mr-1 font-mono"><CountUp end={orgStats.totalPrize} prefix="USD $" suffix="+" /></span> Prize Pool
-            </span>
-          </div>
-          <div className="hidden sm:block w-px h-4 bg-white/15" />
-          <div className="flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-neon-pink shrink-0" />
-            <span className="text-[10px] font-bold font-body tracking-wider text-zinc-300 uppercase">
-              <span className="text-white text-xs mr-1 font-mono"><CountUp end={orgStats.totalRegions} /></span> Regions
-            </span>
-          </div>
-          <div className="hidden sm:block w-px h-4 bg-white/15" />
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] font-bold font-body tracking-wider text-emerald-400 uppercase">
-              DXB DUBAI SERVER: 15MS
-            </span>
-          </div>
-        </div>
-
-        {/* Hero Action Button Centered Cleanly */}
-        <div className="mt-5">
-          <Magnetic>
-            <a href="#circuits" className="inline-block">
-              <button 
-                onMouseEnter={playHover}
-                onClick={playClick}
-                className="btn-ignite flex items-center justify-center gap-2 px-7 py-3 rounded-xl font-heading font-black tracking-wider text-xs uppercase cursor-pointer shadow-[0_0_20px_rgba(255,0,127,0.35)]"
-              >
-                <span>EXPLORE CIRCUITS</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </a>
-          </Magnetic>
         </div>
       </div>
 
@@ -336,7 +229,7 @@ export const Home = () => {
                   <Radio className="w-3.5 h-3.5 text-rose-400" /> LIVE SPOTLIGHT CIRCUIT
                 </span>
                 <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">
-                  CS2 COMPETITIVE • {primaryLive.region}
+                  {primaryLive.game || 'CS2 WINGMAN'} • {primaryLive.region}
                 </span>
               </div>
 
@@ -345,7 +238,7 @@ export const Home = () => {
               </h2>
 
               <p className="text-xs text-zinc-400 font-body leading-relaxed max-w-xl">
-                Official Counter-Strike 2 community championship featuring live match spectator telemetry, CSTV credentials, and media studio.
+                {primaryLive.slogan || 'Let your duo shine!'} — {primaryLive.description || 'Pixel Palace 2.0 official CS2 Wingman championship.'}
               </p>
 
               {/* Real Circuit Metrics */}
@@ -357,7 +250,7 @@ export const Home = () => {
                   <Target className="w-4 h-4 text-neon-pink" /> {primaryLive.format}
                 </div>
                 <div className="bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-400" /> {primaryLive.maxTeams}/{primaryLive.maxTeams} Teams Locked
+                  <Users className="w-4 h-4 text-amber-400" /> {primaryLive.maxTeams} Duo Slots
                 </div>
               </div>
             </div>
@@ -367,31 +260,31 @@ export const Home = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                    MATCH CENTER TELEMETRY
+                    TOURNAMENT STATUS
                   </span>
-                  <span className="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-bold px-2 py-0.5 rounded uppercase flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-rose-400" /> REGISTRATION CLOSED
+                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold px-2 py-0.5 rounded uppercase flex items-center gap-1">
+                    <Radio className="w-3 h-3 text-emerald-400" /> REGISTRATION OPEN
                   </span>
                 </div>
 
                 <div className="text-xs font-heading font-black text-amber-300 uppercase tracking-wider flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber-400 animate-pulse" /> {countdownText || 'CALCULATING MATCH TIME...'}
+                  <Clock className="w-4 h-4 text-amber-400 animate-pulse" /> {countdownText || 'JAN 29 – 31, 2027'}
                 </div>
 
                 <p className="text-xs text-zinc-400 font-body leading-relaxed">
-                  32 teams locked & seeded. Access real-time match brackets, CSTV spectator specs, and broadcast media studio.
+                  Register your 2v2 duo (+ up to 1 sub) before January 25, 2027. FluxAC &amp; Discord VC required during matches.
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <Link
-                  to={`/register/${primaryLive.slug}`}
+                  to={`/register/${primaryLive.slug}#register`}
                   onMouseEnter={playHover}
                   onClick={playClick}
                   className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-neon-pink to-neon-cyan hover:opacity-95 text-white font-heading font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(255,0,127,0.4)] cursor-pointer"
                 >
                   <Zap className="w-4 h-4" />
-                  <span>MATCH CENTER</span>
+                  <span>REGISTER TEAM</span>
                 </Link>
 
                 <button
@@ -424,9 +317,6 @@ export const Home = () => {
           </div>
         )
       )}
-
-      {/* 🗺️ Interactive Active Duty Map Pool Showcase */}
-      <MapPoolSection />
 
       {/* ⌘K Command Palette Modal */}
       <CommandPaletteModal isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />

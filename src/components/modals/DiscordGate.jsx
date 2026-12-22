@@ -96,7 +96,7 @@ export const DiscordGate = ({ tournament, onAccept }) => {
           TOURNAMENT GATEWAY
         </h2>
         <p className="text-zinc-500 text-xs text-center font-body tracking-[0.2em] mb-8">
-          <span className="block uppercase">Pixel Palace Community Cup 2</span>
+          <span className="block uppercase">{tournament?.name || 'Pixel Palace 2.0'}</span>
           <span className="block mt-2 font-bold text-neon-cyan">Rules & Agreements</span>
         </p>
 
@@ -215,7 +215,7 @@ export const DiscordGate = ({ tournament, onAccept }) => {
                   Match lobbies, check-ins, and direct admin coordination will be managed strictly on our Discord server. All players must be present inside the server.
                 </p>
                 <a
-                  href={tournament?.discordInviteUrl || "https://discord.com/invite/pixelpalacee"}
+                  href={tournament?.discordInviteUrl || "https://discord.gg/pxpl"}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center justify-center gap-2 w-full py-3 bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs font-bold uppercase tracking-widest rounded-sm transition-colors shadow-lg font-body"

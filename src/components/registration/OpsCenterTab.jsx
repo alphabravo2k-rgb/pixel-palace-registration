@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getTeamTag, getTeamLogoUrl } from '../../utils/teamResolver';
+import { getSupabase } from '../../services/api/adapters/SupabaseRepository';
 
 export const OpsCenterTab = ({ 
   tournament, 
@@ -19,10 +20,56 @@ export const OpsCenterTab = ({
   const [liveMatches, setLiveMatches] = useState([]);
   const [upcomingMatches, setUpcomingMatches] = useState([]);
   const [completedMatches, setCompletedMatches] = useState([]);
+  const [pp2Count, setPp2Count] = useState(0);
   const [lastSyncTime, setLastSyncTime] = useState(new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setLastSyncTime(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (tournament?.id !== 'pp2-wingman-1') return;
+    const sb = getSupabase();
+    if (!sb) return;
+    let channel;
+    sb.from('tournaments')
+      .select('id')
+      .eq('slug', 'pp2-wingman-1')
+      .maybeSingle()
+      .then(({ data: tRow }) => {
+        if (!tRow?.id) return;
+        const refreshCount = () => {
+          sb.from('tournament_registrations')
+            .select('id', { count: 'exact', head: true })
+            .eq('tournament_id', tRow.id)
+            .then(({ count }) => {
+              if (typeof count === 'number') setPp2Count(count);
+            });
+        };
+        refreshCount();
+        channel = sb
+          .channel(`pp2_regs:${tRow.id}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'tournament_registrations', filter: `tournament_id=eq.${tRow.id}` },
+            refreshCount
+          )
+          .subscribe();
+      });
+    return () => {
+      if (channel) sb.removeChannel(channel);
+    };
+  }, [tournament?.id]);
 
   // Extract live, upcoming, and completed matches directly from live bracket API
   useEffect(() => {
+    if (tournament?.id === 'pp2-wingman-1') {
+      setLiveMatches([]);
+      setUpcomingMatches([]);
+      setCompletedMatches([]);
+      return;
+    }
     if (!bracketData?.matches) return;
     const matches = bracketData.matches || [];
     
@@ -86,6 +133,27 @@ export const OpsCenterTab = ({
               {lastSyncTime.toLocaleTimeString()}
             </span>
           </div>
+          {tournament?.id === 'pp2-wingman-1' && (
+            <a
+              href="#register"
+              onClick={playClick}
+              className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs px-4 py-2.5 rounded flex items-center gap-2 shadow-[0_0_15px_rgba(16,185,129,0.4)] transition-all uppercase"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>REGISTER TEAM</span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              playClick?.();
+              navigator.clipboard.writeText(window.location.href);
+            }}
+            className="bg-white/5 hover:bg-white/10 border border-white/15 text-zinc-200 font-bold text-xs px-3 py-2.5 rounded flex items-center gap-1.5 transition-all uppercase"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>SHARE</span>
+          </button>
           <a
             href="#leaderboard"
             onClick={playClick}
@@ -109,7 +177,9 @@ export const OpsCenterTab = ({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-black/50 border border-white/10 p-4 rounded-xl text-center">
           <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest block mb-1">REGISTERED TEAMS</span>
-          <span className="text-2xl font-bold text-white font-heading">{totalTeams} / 30</span>
+          <span className="text-2xl font-bold text-white font-heading">
+            {tournament?.id === 'pp2-wingman-1' ? pp2Count : totalTeams} / {tournament?.maxTeams || 32}
+          </span>
           <span className="text-[9px] text-emerald-400 block font-bold mt-1">✓ {verifiedTeams} VERIFIED</span>
         </div>
 
@@ -131,11 +201,16 @@ export const OpsCenterTab = ({
           <span className="text-[9px] text-zinc-400 block font-bold mt-1">REAL-TIME SCORES</span>
         </div>
 
-        <div className="bg-black/50 border border-white/10 p-4 rounded-xl text-center">
+        <a
+          href={tournament?.antiCheatUrl || 'https://ac.fluxcs.app/download/fluxac.exe'}
+          target="_blank"
+          rel="noreferrer"
+          className="bg-black/50 border border-emerald-500/30 hover:border-emerald-400 p-4 rounded-xl text-center block transition"
+        >
           <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest block mb-1">ANTI-CHEAT ENGINE</span>
-          <span className="text-2xl font-bold text-green-400 font-heading">AKROS V3.2</span>
-          <span className="text-[9px] text-green-400 block font-bold mt-1">🟢 CLIENT MANDATORY</span>
-        </div>
+          <span className="text-2xl font-bold text-green-400 font-heading">{(tournament?.antiCheat || 'FLUXAC').toUpperCase()}</span>
+          <span className="text-[9px] text-green-400 block font-bold mt-1">↓ DOWNLOAD CLIENT</span>
+        </a>
       </div>
 
       {/* Main Grid: Live Scoreboards & Stage Timeline */}
@@ -353,15 +428,19 @@ export const OpsCenterTab = ({
 
             <div className="space-y-4 relative pl-4 border-l border-white/10 text-xs">
               <div className="relative">
-                <div className="absolute -left-[21px] top-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-black" />
-                <span className="text-[10px] text-emerald-400 font-bold block uppercase">COMPLETED</span>
+                <div className={`absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 border-black ${tournament?.id === 'pp2-wingman-1' ? 'bg-neon-cyan animate-ping' : 'bg-emerald-400'}`} />
+                <span className={`text-[10px] font-bold block uppercase ${tournament?.id === 'pp2-wingman-1' ? 'text-neon-cyan' : 'text-emerald-400'}`}>
+                  {tournament?.id === 'pp2-wingman-1' ? 'ACTIVE STAGE' : 'COMPLETED'}
+                </span>
                 <span className="text-white font-bold block">Roster Registration & Verification</span>
                 <span className="text-[9px] text-zinc-500">Official Roster Lock</span>
               </div>
 
-              <div className="relative pt-1">
-                <div className="absolute -left-[21px] top-2 w-3 h-3 bg-neon-cyan rounded-full border-2 border-black animate-ping" />
-                <span className="text-[10px] text-neon-cyan font-bold block uppercase">ACTIVE STAGE</span>
+              <div className={`relative pt-1 ${tournament?.id === 'pp2-wingman-1' ? 'opacity-50' : ''}`}>
+                <div className={`absolute -left-[21px] top-2 w-3 h-3 rounded-full border-2 border-black ${tournament?.id === 'pp2-wingman-1' ? 'bg-zinc-700' : 'bg-neon-cyan animate-ping'}`} />
+                <span className={`text-[10px] font-bold block uppercase ${tournament?.id === 'pp2-wingman-1' ? 'text-zinc-500' : 'text-neon-cyan'}`}>
+                  {tournament?.id === 'pp2-wingman-1' ? 'UPCOMING STAGE' : 'ACTIVE STAGE'}
+                </span>
                 <span className="text-white font-bold block">Single Elimination Playoff Draw</span>
                 <span className="text-[9px] text-zinc-400">{tournament?.displayDate || 'July 31 - August 03'}</span>
               </div>
