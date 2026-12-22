@@ -208,17 +208,26 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
     <div className="w-full max-w-5xl mx-auto px-4 py-10 sm:py-14 font-mono">
       <div className="grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-3xl border border-white/10 bg-[#0d0f14] shadow-2xl">
         {/* Left: Competitive Platform Showcase */}
-        <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-esports-accent/15 via-[#111520] to-[#0d0f14] p-10 border-r border-white/10">
+        <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-cyan-500/15 via-[#111520] to-[#0d0f14] p-10 border-r border-white/10">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-esports-accent/30 bg-esports-accent/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-esports-accent">
-              Pixel Palace 2.0
-            </span>
+            <div className="flex items-center gap-3">
+              <img
+                src="/pixel-palace-2-logo.png"
+                alt="Pixel Palace 2.0"
+                className="h-14 w-14 object-contain drop-shadow-[0_0_20px_rgba(0,240,255,0.45)]"
+              />
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-300">
+                Pixel Palace 2.0
+              </span>
+            </div>
             <h2 className="mt-5 text-3xl font-heading font-bold uppercase tracking-tight text-white leading-tight">
               Compete. Track. <br />
-              <span className="text-esports-accent">Dominate the Circuit.</span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
+                Dominate the Circuit.
+              </span>
             </h2>
             <p className="mt-3 text-xs text-gray-400 leading-relaxed">
-              Your unified competitive identity for CS2 scrims, deathmatch servers, verified ELO tracking, and official Pixel Palace tournaments.
+              Your unified competitive identity for CS2 Wingman &amp; 5v5 tournaments, FluxAC-verified matches, live FACEIT ELO sync, and <a href="https://discord.gg/pxpl" target="_blank" rel="noreferrer" className="text-cyan-300 hover:underline">discord.gg/pxpl</a>.
             </p>
           </div>
 
@@ -226,10 +235,10 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
             {[
               { icon: Swords, title: 'Scrims & DM Servers', desc: 'One-click connect to live regional servers & open lobbies.' },
               { icon: Users, title: 'Teams & LFT Scouting', desc: 'Build rosters, generate invite codes, or scout free agents.' },
-              { icon: Trophy, title: 'Tournaments & Payouts', desc: 'Register in seconds and track verified prize payouts.' },
+              { icon: Trophy, title: 'Double Trouble — $600 USD', desc: 'Register your 2v2 duo before January 25, 2027.' },
             ].map(({ icon: Icon, title, desc }) => (
               <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/30 p-3.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-esports-accent/15 text-esports-accent">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -241,23 +250,25 @@ export const AuthPage = ({ defaultTab = 'login' }) => {
           </div>
 
           <div className="text-[10px] uppercase tracking-widest text-gray-500">
-            Protected by Supabase Auth &amp; Pixel Palace 2.0 Security
+            Protected by Supabase Auth &amp; FluxAC Security
           </div>
         </div>
 
         {/* Right: Auth Card */}
         <div className="p-7 sm:p-10 text-white">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-esports-accent/15 border border-esports-accent/30 text-esports-accent">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
+          <img
+            src="/pixel-palace-2-logo.png"
+            alt="Pixel Palace 2.0"
+            className="h-11 w-11 object-contain drop-shadow-[0_0_16px_rgba(0,240,255,0.4)]"
+          />
           <div>
             <h1 className="text-xl font-heading font-bold uppercase tracking-wider">
               {tab === 'login' && 'Player Login'}
               {tab === 'register' && 'Create Player Account'}
               {tab === 'forgot' && 'Reset Password'}
             </h1>
-            <p className="text-xs text-gray-400">Pixel Palace Competitive Identity</p>
+            <p className="text-xs text-gray-400">Pixel Palace 2.0 Competitive Identity</p>
           </div>
         </div>
 
