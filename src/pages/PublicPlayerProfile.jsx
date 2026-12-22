@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { Link, useParams } from 'react-router-dom';
 
 import { getSupabase } from '../services/api/adapters/SupabaseRepository';
+import { DiscordIcon, FaceitIcon, SteamIcon, TwitchIcon } from '../components/ui/BrandIcons';
 
 export const PublicPlayerProfile = () => {
   const { username } = useParams();
@@ -205,7 +206,7 @@ export const PublicPlayerProfile = () => {
                 {profile.steam_id && (
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                     <span className="flex items-center gap-2 font-bold text-gray-300">
-                      <Gamepad2 className="h-4 w-4 text-esports-accent" />
+                      <SteamIcon className="h-4 w-4 text-cyan-300" />
                       Steam
                     </span>
                     <a
@@ -221,7 +222,7 @@ export const PublicPlayerProfile = () => {
                 {(profile.faceit_url || profile.faceit_id) && (
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                     <span className="flex items-center gap-2 font-bold text-gray-300">
-                      <Shield className="h-4 w-4 text-orange-400" />
+                      <FaceitIcon className="h-4 w-4 text-[#FF5500]" />
                       FACEIT
                     </span>
                     <a
@@ -242,7 +243,7 @@ export const PublicPlayerProfile = () => {
                 {(profile.discord_handle || profile.discord_id) && (
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                     <span className="flex items-center gap-2 font-bold text-gray-300">
-                      <MessageSquare className="h-4 w-4 text-[#5865F2]" />
+                      <DiscordIcon className="h-4 w-4 text-[#5865F2]" />
                       Discord
                     </span>
                     <a
@@ -258,7 +259,7 @@ export const PublicPlayerProfile = () => {
                 {profile.twitch_handle && (
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
                     <span className="flex items-center gap-2 font-bold text-gray-300">
-                      <Tv className="h-4 w-4 text-purple-400" />
+                      <TwitchIcon className="h-4 w-4 text-[#9146FF]" />
                       Twitch
                     </span>
                     <a
