@@ -21,6 +21,7 @@ export const AdminOps = () => {
   const [entries, setEntries] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditSearch, setAuditSearch] = useState('');
+  const [discordMembers, setDiscordMembers] = useState([]);
   const [faceitPlayers, setFaceitPlayers] = useState([]);
   const [editingPlayer, setEditingPlayer] = useState(null);
   const [syncingPlayerId, setSyncingPlayerId] = useState(null);
@@ -150,7 +151,7 @@ export const AdminOps = () => {
       return;
     }
 
-    const [{ data: pData }, { data: eData }, { data: aData }, { data: fData }] = await Promise.all([
+    const [{ data: pData }, { data: eData }, { data: aData }, { data: fData }, { data: dData }] = await Promise.all([
       sb
         .from('tournament_payouts')
         .select('id, amount, status, payout_method, created_at')
@@ -171,11 +172,18 @@ export const AdminOps = () => {
         .select('id, username, display_name, email, whatsapp_number, faceit_id, faceit_url, faceit_elo, faceit_ban_status, faceit_synced_at, steam_id, discord_id, discord_handle, discord_in_server, is_whitelisted, is_banned, ban_reason, timeout_until, deleted_at, purge_after')
         .order('created_at', { ascending: false })
         .limit(100),
+      sb
+        .from('discord_members')
+        .select('discord_id, username, display_name, status, is_bot, joined_at, timeout_until')
+        .eq('is_bot', false)
+        .order('joined_at', { ascending: false })
+        .limit(200),
     ]);
 
     setPayouts(pData || []);
     setAuditLogs(aData || []);
     setFaceitPlayers(fData || []);
+    setDiscordMembers(dData || []);
     setEntries(eData || []);
     setLoading(false);
   };
@@ -490,6 +498,67 @@ export const AdminOps = () => {
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {/* Discord Server Members (Humans Only) */}
+      {!loading && (
+        <div className="rounded-2xl border border-white/10 bg-[#0d0f14] p-6 shadow-xl space-y-3">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3 flex-wrap gap-2">
+            <div>
+              <h3 className="text-sm font-heading font-bold uppercase tracking-wider text-white">
+                Discord Server Members — Humans Only ({discordMembers.length})
+              </h3>
+              <p className="text-[11px] text-gray-500">
+                Shows who is in <strong>2.0 Pixel Palace</strong> and whether they have linked a portal account (bots excluded).
+              </p>
+            </div>
+            <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
+              {discordMembers.filter((m) => !faceitPlayers.some((p) => p.discord_id === m.discord_id)).length} Unlinked
+            </span>
+          </div>
+
+          {discordMembers.length === 0 ? (
+            <p className="text-xs text-gray-400">
+              No synced Discord members yet. Run the <strong>Pixel Palace Ops</strong> bot sync to populate human members from <strong>2.0 Pixel Palace</strong>.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1">
+              {discordMembers.map((m) => {
+                const isLinked = faceitPlayers.some((p) => p.discord_id === m.discord_id);
+                const statusCls =
+                  m.status === 'active'
+                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                    : m.status === 'timed_out'
+                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : 'bg-rose-500/15 border-rose-500/30 text-rose-300';
+                return (
+                  <a
+                    key={m.discord_id}
+                    href={`https://discord.com/users/${m.discord_id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-xs hover:border-[#5865F2]/50 transition"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white truncate">
+                        {m.display_name || m.username || m.discord_id}
+                      </div>
+                      <div className="text-[10px] text-gray-400 truncate">
+                        @{m.username || 'unknown'} ·{' '}
+                        <span className={isLinked ? 'text-emerald-300' : 'text-amber-300'}>
+                          {isLinked ? 'Linked ✓' : 'Unlinked'}
+                        </span>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusCls}`}>
+                      {m.status}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

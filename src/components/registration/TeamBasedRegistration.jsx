@@ -10,6 +10,7 @@ export const TeamBasedRegistration = ({ tournament }) => {
   const { user, loading: authLoading } = useAuth();
   const [teams, setTeams] = useState([]);
   const [membersByTeam, setMembersByTeam] = useState({});
+  const [discordMap, setDiscordMap] = useState({});
   const [selectedTeamId, setSelectedTeamId] = useState('');
   const [agreeRules, setAgreeRules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -65,14 +66,26 @@ export const TeamBasedRegistration = ({ tournament }) => {
         if (ids.length > 0) {
           const { data: mems } = await sb
             .from('team_members')
-            .select('id, team_id, role, username')
+            .select('id, team_id, user_id, role, username')
             .in('team_id', ids);
           const grouped = {};
+          const userIds = new Set([user.id]);
           (mems || []).forEach((m) => {
             if (!grouped[m.team_id]) grouped[m.team_id] = [];
             grouped[m.team_id].push(m);
+            if (m.user_id) userIds.add(m.user_id);
           });
           setMembersByTeam(grouped);
+
+          const { data: profs } = await sb
+            .from('profiles')
+            .select('id, discord_in_server')
+            .in('id', Array.from(userIds));
+          const dMap = {};
+          (profs || []).forEach((p) => {
+            dMap[p.id] = Boolean(p.discord_in_server);
+          });
+          setDiscordMap(dMap);
         }
 
         const { data: tRow } = await sb
@@ -111,12 +124,16 @@ export const TeamBasedRegistration = ({ tournament }) => {
   const startersCount = selectedMembers.filter((m) => m.role !== 'substitute').length;
   const subsCount = selectedMembers.filter((m) => m.role === 'substitute').length;
   const isEligible = startersCount >= requiredStarters;
+  const missingDiscordPlayers = selectedMembers.filter((m) => m.user_id && !discordMap[m.user_id]);
+  const captainInDiscord = Boolean(discordMap[user?.id]);
+  const allInDiscord = captainInDiscord && missingDiscordPlayers.length === 0;
   const alreadyRegisteredStatus = selectedTeam ? existingRegs[selectedTeam.id] : null;
 
   const handleRegisterTeam = async (e) => {
     e.preventDefault();
     if (!selectedTeam) return toast.error('Select a team first.');
     if (!isEligible) return toast.error(`Need at least ${requiredStarters} starters for ${tournament.format}.`);
+    if (!allInDiscord) return toast.error('All players on your roster must join discord.gg/pxpl before registering.');
     if (!agreeRules) return toast.error('Please agree to the Discord & tournament rules.');
 
     setSubmitting(true);
@@ -404,6 +421,29 @@ export const TeamBasedRegistration = ({ tournament }) => {
         </div>
       )}
 
+      {selectedTeam && !allInDiscord && !alreadyRegisteredStatus && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5 text-rose-200">
+            <div className="font-bold uppercase tracking-wider text-rose-300">
+              Discord Server Membership Required
+            </div>
+            <div>
+              {!captainInDiscord
+                ? 'You are not verified in the Pixel Palace 2.0 Discord server yet.'
+                : `Not verified in Discord: ${missingDiscordPlayers.map((m) => m.username || 'Player').join(', ')}`}
+            </div>
+          </div>
+          <a
+            href="https://discord.gg/pxpl"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 rounded-lg bg-[#5865F2] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-white hover:brightness-110 transition text-center"
+          >
+            Join Discord Server →
+          </a>
+        </div>
+      )}
+
       {alreadyRegisteredStatus && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 text-xs text-emerald-300 font-bold">
@@ -476,7 +516,7 @@ export const TeamBasedRegistration = ({ tournament }) => {
         </a>
         <button
           type="submit"
-          disabled={submitting || !isEligible || !agreeRules || Boolean(alreadyRegisteredStatus)}
+          disabled={submitting || !isEligible || !allInDiscord || !agreeRules || Boolean(alreadyRegisteredStatus)}
           className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-3 text-xs font-black uppercase tracking-wider text-black shadow-[0_0_18px_rgba(0,240,255,0.3)] hover:brightness-110 transition disabled:opacity-50"
         >
           <ShieldCheck className="h-4 w-4" />
