@@ -22,6 +22,9 @@ export const AdminOps = () => {
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditSearch, setAuditSearch] = useState('');
   const [discordMembers, setDiscordMembers] = useState([]);
+  const [discordSearch, setDiscordSearch] = useState('');
+  const [discordFilter, setDiscordFilter] = useState('ALL'); // 'ALL' | 'LINKED' | 'UNLINKED'
+  const [selectedDiscordMember, setSelectedDiscordMember] = useState(null);
   const [faceitPlayers, setFaceitPlayers] = useState([]);
   const [editingPlayer, setEditingPlayer] = useState(null);
   const [syncingPlayerId, setSyncingPlayerId] = useState(null);
@@ -174,10 +177,10 @@ export const AdminOps = () => {
         .limit(100),
       sb
         .from('discord_members')
-        .select('discord_id, username, display_name, status, is_bot, joined_at, timeout_until')
+        .select('discord_id, username, display_name, status, is_bot, joined_at, last_joined_at, invited_by, giveaways_won, giveaway_rerolls, giveaway_prizes, timeout_until')
         .eq('is_bot', false)
         .order('joined_at', { ascending: false })
-        .limit(200),
+        .limit(1000),
     ]);
 
     setPayouts(pData || []);
@@ -523,8 +526,52 @@ export const AdminOps = () => {
               No synced Discord members yet. Run the <strong>Pixel Palace Ops</strong> bot sync to populate human members from <strong>2.0 Pixel Palace</strong>.
             </p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1">
-              {discordMembers.map((m) => {
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+                <div className="relative flex-1 max-w-xs">
+                  <Search className="h-3.5 w-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={discordSearch}
+                    onChange={(e) => setDiscordSearch(e.target.value)}
+                    placeholder="Search name, @username, or ID..."
+                    className="w-full rounded-lg border border-white/10 bg-white/5 pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:border-cyan-400/50 focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {['ALL', 'LINKED', 'UNLINKED'].map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setDiscordFilter(f)}
+                      className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase transition ${
+                        discordFilter === f
+                          ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-black border-transparent font-black'
+                          : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1">
+                {discordMembers
+                  .filter((m) => {
+                    const q = discordSearch.trim().toLowerCase();
+                    const isLinked = faceitPlayers.some((p) => p.discord_id === m.discord_id);
+                    const matchesFilter =
+                      discordFilter === 'ALL' ||
+                      (discordFilter === 'LINKED' && isLinked) ||
+                      (discordFilter === 'UNLINKED' && !isLinked);
+                    const matchesSearch =
+                      !q ||
+                      (m.username || '').toLowerCase().includes(q) ||
+                      (m.display_name || '').toLowerCase().includes(q) ||
+                      (m.discord_id || '').includes(q);
+                    return matchesFilter && matchesSearch;
+                  })
+                  .map((m) => {
                 const isLinked = faceitPlayers.some((p) => p.discord_id === m.discord_id);
                 const statusCls =
                   m.status === 'active'
@@ -533,12 +580,11 @@ export const AdminOps = () => {
                       ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                       : 'bg-rose-500/15 border-rose-500/30 text-rose-300';
                 return (
-                  <a
+                  <button
+                    type="button"
                     key={m.discord_id}
-                    href={`https://discord.com/users/${m.discord_id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-xs hover:border-[#5865F2]/50 transition"
+                    onClick={() => setSelectedDiscordMember(m)}
+                    className="w-full text-left flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/5 px-3 py-2 text-xs hover:border-cyan-400/50 transition cursor-pointer"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-white truncate">
@@ -550,14 +596,21 @@ export const AdminOps = () => {
                           {isLinked ? 'Linked ✓' : 'Unlinked'}
                         </span>
                       </div>
+                      <div className="text-[9px] text-zinc-500 truncate mt-0.5">
+                        {m.joined_at ? `Joined ${new Date(m.joined_at).toLocaleDateString()}` : ''}
+                        {m.invited_by ? ` · Ref: ${m.invited_by}` : ''}
+                        {m.giveaways_won > 0 ? ` · 🎁 ${m.giveaways_won} won` : ''}
+                        {m.giveaway_rerolls > 0 ? ` (${m.giveaway_rerolls} reroll)` : ''}
+                      </div>
                     </div>
                     <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusCls}`}>
                       {m.status}
                     </span>
-                  </a>
+                  </button>
                 );
               })}
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -638,6 +691,112 @@ export const AdminOps = () => {
           )}
         </div>
       )}
+      {selectedDiscordMember && (() => {
+        const m = selectedDiscordMember;
+        const linked = faceitPlayers.find((p) => p.discord_id === m.discord_id) || null;
+        return (
+          <div
+            className="fixed inset-0 z-[220] bg-black/85 backdrop-blur-md p-4 flex items-center justify-center font-mono"
+            onClick={() => setSelectedDiscordMember(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-cyan-500/30 bg-[#080b18] p-6 shadow-2xl space-y-4 text-xs"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+                <div>
+                  <h3 className="text-base font-black text-white">{m.display_name || m.username}</h3>
+                  <p className="text-[10px] text-zinc-400">@{m.username || 'unknown'} · ID: {m.discord_id}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDiscordMember(null)}
+                  className="text-zinc-500 hover:text-white text-sm font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Server Status</div>
+                  <div className="font-bold text-emerald-300 uppercase mt-0.5">{m.status}</div>
+                </div>
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Portal Link</div>
+                  <div className={`font-bold mt-0.5 ${linked ? 'text-emerald-300' : 'text-amber-300'}`}>
+                    {linked ? `@${linked.username}` : 'Unlinked'}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Joined</div>
+                  <div className="text-white mt-0.5">{m.joined_at ? new Date(m.joined_at).toLocaleDateString() : '—'}</div>
+                </div>
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Invited By / Ref</div>
+                  <div className="text-white mt-0.5">{m.invited_by || 'Not recorded'}</div>
+                </div>
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Giveaways Won</div>
+                  <div className="text-white mt-0.5">{m.giveaways_won ?? 0}</div>
+                </div>
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500">Rerolls</div>
+                  <div className="text-white mt-0.5">{m.giveaway_rerolls ?? 0}</div>
+                </div>
+              </div>
+
+              {Array.isArray(m.giveaway_prizes) && m.giveaway_prizes.length > 0 && (
+                <div className="rounded-xl bg-white/5 border border-white/5 p-2.5">
+                  <div className="text-[9px] uppercase text-zinc-500 mb-1">Prizes Won</div>
+                  <div className="text-white">{m.giveaway_prizes.join(', ')}</div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+                <a
+                  href={`https://discord.com/users/${m.discord_id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-xl bg-[#5865F2] px-3 py-2 text-[10px] font-bold uppercase text-white hover:brightness-110 transition"
+                >
+                  Open Discord →
+                </a>
+                {linked?.username && (
+                  <Link
+                    to={`/player/${linked.username}`}
+                    onClick={() => setSelectedDiscordMember(null)}
+                    className="rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-3 py-2 text-[10px] font-black uppercase text-black hover:brightness-110 transition"
+                  >
+                    Pixel Palace Profile →
+                  </Link>
+                )}
+                {linked?.steam_id && (
+                  <a
+                    href={`https://steamcommunity.com/profiles/${linked.steam_id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-2 text-[10px] font-bold uppercase text-cyan-300 hover:bg-cyan-500/25 transition"
+                  >
+                    Steam →
+                  </a>
+                )}
+                {linked?.faceit_url && (
+                  <a
+                    href={linked.faceit_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-xl border border-orange-500/40 bg-orange-500/15 px-3 py-2 text-[10px] font-bold uppercase text-orange-300 hover:bg-orange-500/25 transition"
+                  >
+                    FACEIT →
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       <OwnerPlayerModal
         player={editingPlayer}
         onClose={() => setEditingPlayer(null)}
