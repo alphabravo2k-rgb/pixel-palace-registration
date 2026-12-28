@@ -154,7 +154,7 @@ export const AdminOps = () => {
       return;
     }
 
-    const [{ data: pData }, { data: eData }, { data: aData }, { data: fData }, { data: dData }] = await Promise.all([
+    const [{ data: pData }, { data: eData }, { data: aData }, { data: fData }, { data: privData }, { data: dData }] = await Promise.all([
       sb
         .from('tournament_payouts')
         .select('id, amount, status, payout_method, created_at')
@@ -172,9 +172,12 @@ export const AdminOps = () => {
         .limit(50),
       sb
         .from('profiles')
-        .select('id, username, display_name, email, whatsapp_number, faceit_id, faceit_url, faceit_elo, faceit_ban_status, faceit_synced_at, steam_id, discord_id, discord_handle, discord_in_server, is_whitelisted, is_banned, ban_reason, timeout_until, deleted_at, purge_after')
+        .select('id, username, display_name, faceit_id, faceit_url, faceit_elo, faceit_ban_status, faceit_synced_at, steam_id, discord_id, discord_handle, discord_in_server, is_whitelisted, is_banned, ban_reason, timeout_until, deleted_at, purge_after')
         .order('created_at', { ascending: false })
         .limit(100),
+      sb
+        .from('profile_private')
+        .select('user_id, email, whatsapp_number'),
       sb
         .from('discord_members')
         .select('discord_id, username, display_name, status, is_bot, joined_at, last_joined_at, invited_by, giveaways_won, giveaway_rerolls, giveaway_prizes, timeout_until')
@@ -183,9 +186,16 @@ export const AdminOps = () => {
         .limit(1000),
     ]);
 
+    const privateByUser = new Map((privData || []).map((row) => [row.user_id, row]));
+    const mergedPlayers = (fData || []).map((p) => ({
+      ...p,
+      email: privateByUser.get(p.id)?.email ?? null,
+      whatsapp_number: privateByUser.get(p.id)?.whatsapp_number ?? null,
+    }));
+
     setPayouts(pData || []);
     setAuditLogs(aData || []);
-    setFaceitPlayers(fData || []);
+    setFaceitPlayers(mergedPlayers);
     setDiscordMembers(dData || []);
     setEntries(eData || []);
     setLoading(false);
